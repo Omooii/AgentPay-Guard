@@ -458,13 +458,15 @@ class GuardPage {
       const tag = document.createElement("p"); tag.className = "muted"; tag.textContent = m.tagline;
       const risk = document.createElement("span"); risk.className = "badge badge-warn"; risk.textContent = m.risk;
       const btn = document.createElement("button"); btn.type = "button";
-      btn.textContent = m.id === this.selectedMerchant ? "Selected — verify below" : `Verify with Buyer Agent`;
-      btn.addEventListener("click", () => {
+      btn.textContent = m.id === this.selectedMerchant ? "Selected — verify below" : "Select merchant";
+      const select = () => {
         this.selectedMerchant = m.id;
         document.querySelector("#selected-merchant-name").textContent = m.name;
         this.renderMerchants(filter);
         document.querySelector("#guard")?.scrollIntoView({ behavior: "smooth" });
-      });
+      };
+      btn.addEventListener("click", select);
+      card.addEventListener("click", (e) => { if (e.target !== btn) select(); });
       card.append(h, tag, risk, btn);
       return card;
     }));

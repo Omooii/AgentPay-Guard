@@ -122,12 +122,14 @@ class MerchantPage {
       const risk = document.createElement("span"); risk.className = "badge badge-warn"; risk.textContent = m.risk;
       const btn = document.createElement("button"); btn.type = "button";
       btn.textContent = m.merchantId === this.selectedMerchant ? "Selected" : "Select merchant";
-      btn.addEventListener("click", () => {
+      const select = () => {
         this.selectedMerchant = m.merchantId;
         this.cart.clear();
         this.renderMerchants(); this.renderCatalog(); this.renderCart();
         this.getInvoice("normal");
-      });
+      };
+      btn.addEventListener("click", select);
+      card.addEventListener("click", (e) => { if (e.target !== btn) select(); });
       card.append(h, tag, risk, btn);
       return card;
     }));

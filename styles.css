@@ -332,7 +332,7 @@ textarea{background:var(--surface-2);border:1px solid var(--border);color:var(--
 .wallet-actions button{padding:14px;border-radius:999px;font-size:1rem}
 #merchant-search{width:100%;margin:12px 0}
 .merchant-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.merchant-card{background:var(--surface-2);border:1px solid var(--border);border-radius:16px;padding:16px;display:grid;gap:8px;align-content:start}
+.merchant-card{cursor:pointer;background:var(--surface-2);border:1px solid var(--border);border-radius:16px;padding:16px;display:grid;gap:8px;align-content:start}
 .merchant-card h3{margin:0}
 .merchant-card.is-selected{border-color:#22d3ee;box-shadow:0 0 0 1px #22d3ee inset}
 .merchant-card button{margin-top:auto}
