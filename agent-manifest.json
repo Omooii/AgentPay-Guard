@@ -1,0 +1,82 @@
+{
+  "brand": "AgentPay Guard",
+  "networks": [
+    {
+      "name": "agentpay_guard",
+      "front_man": "agentpay_guard_assistant",
+      "hocon": "./agentpay_guard.network.json",
+      "description": "Buyer-side guard for agent payments: checks a merchant site's trust, evaluates its invoice against your caps, allowlist, expiry and replay rules, blocks attacks before payment, and issues a verifiable trust receipt. Test stablecoin only, no real money.",
+      "tags": [
+        "agentified-website",
+        "commerce",
+        "payments-guard"
+      ],
+      "sample_queries": [
+        "Check the merchant site and evaluate its invoice before I pay.",
+        "Show my guard policy, caps and receipts.",
+        "The merchant changed the amount. Will you block it?",
+        "Can you pay with my real wallet or card?",
+        "Verify this trust receipt for me."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "open",
+    "deny_origins": [],
+    "note": "Buyer contacts visitor-chosen merchant origins only after consent; merchant allowlist and caps still apply. Tighten to the deployed merchant origin before submission."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "agentpay_guard",
+    "front_man": "agentpay_guard_assistant",
+    "available": false,
+    "reason": "Static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0e7490"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "agentpay_guard",
+        "front_man": "agentpay_guard_assistant",
+        "aliases": [
+          "agentpay_guard",
+          "agentpay_guard_assistant"
+        ],
+        "url": "agentpay_guard"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_guard_state",
+      "check_merchant_trust",
+      "fetch_and_evaluate_invoice",
+      "verify_receipt",
+      "approve_payment"
+    ]
+  }
+}

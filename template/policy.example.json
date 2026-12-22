@@ -1,0 +1,2 @@
+{ "currency": "USDT-TEST", "perPaymentCap": 25, "dailyCap": 60,
+  "allowedMerchants": ["your-merchant-id"], "maxInvoiceAgeMs": 900000, "clockSkewMs": 60000 }

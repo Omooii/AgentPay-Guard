@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "agentpay_guard",
+      "front_man": "agentpay_guard_assistant",
+      "aliases": [
+        "agentpay_guard",
+        "agentpay_guard_assistant"
+      ],
+      "url": "agentpay_guard"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

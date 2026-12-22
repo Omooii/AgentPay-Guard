@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Toko/Grosir Market — Agent-Readable Invoices</title>
+  <meta name="description" content="Demo merchant issuing agent-readable test-stablecoin invoices that buyer agents verify before paying.">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assistant.css">
+  <script type="module" src="script.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">TG</span>
+        <div>
+          <h1>Toko/Grosir Market</h1>
+          <p class="subtitle">Agent-readable invoices · test stablecoin only</p>
+        </div>
+      </div>
+      <nav class="top-nav" aria-label="Primary">
+        <a href="#menu">Catalog</a>
+        <a href="#invoice">Invoice</a>
+        <a href="#assistant">Assistant</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    <section id="menu" class="card">
+      <h2>Catalog</h2>
+      <ul id="menu-list"></ul>
+    </section>
+    <section id="invoice" class="card">
+      <h2>Issue an invoice</h2>
+      <p class="muted">Buyer agents fetch <code>invoice.json?variant=normal</code> cross-origin and verify it. Attack variants are labelled demos for guards.</p>
+      <div class="preset-row">
+        <button type="button" class="chip-btn" data-variant="normal">Honest invoice</button>
+        <button type="button" class="chip-btn" data-variant="tampered">Tampered (demo)</button>
+        <button type="button" class="chip-btn" data-variant="replay">Replay (demo)</button>
+        <button type="button" class="chip-btn" data-variant="expired">Expired (demo)</button>
+        <button type="button" class="chip-btn" data-variant="overcap">Over cap (demo)</button>
+        <button type="button" class="chip-btn" data-variant="stranger">Unknown merchant (demo)</button>
+      </div>
+      <pre id="invoice-json"></pre>
+    </section>
+    <section id="assistant" class="card assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask Toko/Grosir Market</h2>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose below.</p>
+      <p id="assistant-status" role="status">Connecting the assistant…</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer container">
+    <p>Toko/Grosir Market — demo merchant for AgentPay Guard. No real money.</p>
+  </footer>
+</body>
+</html>

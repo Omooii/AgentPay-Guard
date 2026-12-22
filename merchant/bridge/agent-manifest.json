@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "toko_grosir_market"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "toko_grosir_market",
+  "front_man": "toko_grosir_market_assistant",
+  "available": false,
+  "reason": "Static bundle; a public MCP facade requires an application host."
+}

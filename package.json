@@ -1,0 +1,13 @@
+{
+  "description": "AgentPay Guard + Trust Receipt: buyer guard and Toko/Grosir Market merchant, two open agentic websites. Test stablecoin only.",
+  "license": "MIT",
+  "name": "agentpay-guard",
+  "private": true,
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "test": "node --test tests/check.mjs",
+    "check": "node tools/conformance-selfcheck.mjs"
+  },
+  "type": "module",
+  "version": "0.3.0"
+}

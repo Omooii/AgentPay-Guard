@@ -1,0 +1,77 @@
+{
+  "brand": "Toko/Grosir Market",
+  "networks": [
+    {
+      "name": "toko_grosir_market",
+      "front_man": "toko_grosir_market_assistant",
+      "hocon": "./toko_grosir_market.network.json",
+      "description": "Demo merchant that issues agent-readable invoices (test stablecoin) so buyer agents can verify amount, items, expiry and nonce before paying.",
+      "tags": [
+        "agentified-website",
+        "commerce",
+        "payments-guard"
+      ],
+      "sample_queries": [
+        "What is in the wholesale catalog?",
+        "Issue an honest invoice for a wholesale restock.",
+        "Show an attack invoice a buyer guard should block."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "open",
+    "deny_origins": [],
+    "note": "Merchant shares read-only invoice actions with any buyer site; it never receives buyer keys or payment credentials."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "toko_grosir_market",
+    "front_man": "toko_grosir_market_assistant",
+    "available": false,
+    "reason": "Static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#b45309"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "toko_grosir_market",
+        "front_man": "toko_grosir_market_assistant",
+        "aliases": [
+          "toko_grosir_market",
+          "toko_grosir_market_assistant"
+        ],
+        "url": "toko_grosir_market"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_merchant_state",
+      "get_invoice"
+    ]
+  }
+}

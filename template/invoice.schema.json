@@ -1,0 +1,10 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "title": "Agent-readable invoice",
+  "type": "object", "additionalProperties": true,
+  "required": ["id","merchantId","nonce","amount","currency","issuedAt","expiresAt","items"],
+  "properties": {
+    "id": {"type":"string","minLength":1}, "merchantId": {"type":"string","minLength":1},
+    "nonce": {"type":"string","minLength":8}, "amount": {"type":"number","exclusiveMinimum":0},
+    "currency": {"type":"string"}, "issuedAt": {"type":"number"}, "expiresAt": {"type":"number"},
+    "purpose": {"type":"string"},
+    "items": {"type":"array","minItems":1,"items":{"type":"object","required":["name","qty","unitPrice"],
+      "properties":{"name":{"type":"string"},"qty":{"type":"number"},"unitPrice":{"type":"number"}}}} } }

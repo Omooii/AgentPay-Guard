@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "toko_grosir_market",
+      "front_man": "toko_grosir_market_assistant",
+      "aliases": [
+        "toko_grosir_market",
+        "toko_grosir_market_assistant"
+      ],
+      "url": "toko_grosir_market"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

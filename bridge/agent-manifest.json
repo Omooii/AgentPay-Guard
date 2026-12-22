@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "agentpay_guard"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

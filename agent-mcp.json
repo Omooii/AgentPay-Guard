@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "agentpay_guard",
+  "front_man": "agentpay_guard_assistant",
+  "available": false,
+  "reason": "Static bundle; a public MCP facade requires an application host."
+}
