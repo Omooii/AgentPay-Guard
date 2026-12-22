@@ -244,3 +244,19 @@ test("judge polish: contrast, legacy labels, FAIL-open PASS accordion", () => {
   const merchantHtml = readFileSync(root + "merchant/index.html", "utf8");
   assert.match(merchantHtml, /network definition \(legacy endpoint\)/);
 });
+
+test("dark in-app confirm modal replaces native confirm; nav clearance", () => {
+  const html = readFileSync(root + "index.html", "utf8");
+  const script = readFileSync(root + "script.js", "utf8");
+  const css = readFileSync(root + "styles.css", "utf8");
+  assert.match(html, /<dialog id="confirm-modal" class="confirm-modal"/);
+  assert.match(html, /Confirm &amp; Sign Receipt/);
+  assert.match(html, /id="confirm-cancel"[^>]*>Cancel</);
+  assert.ok(!script.includes("window.confirm"), "no native confirm");
+  assert.match(script, /function confirmAction/);
+  assert.match(script, /okLabel: "Confirm & Sign Receipt"/);
+  assert.match(script, /Approval cancelled\. No receipt created\./);
+  assert.match(css, /\.confirm-modal\{background:#0b1530/);
+  assert.match(css, /\.magnetic\{padding-bottom:132px\}/);
+  assert.match(css, /#assistant\{scroll-margin-bottom:110px\}/);
+});

@@ -96,3 +96,35 @@ Approved by Tatang: public GitHub repo + free public Vercel deploy.
   First buyer attempt failed P1 on a page-load timeout
   (net::ERR_TIMED_OUT, file checks all PASS); immediate re-run PASS.
   Evidence: `evidence/conformance-*-optional-easyreach-2026-12-22.txt`.
+
+## Judge-polish fixes — deployed + conformance PASS (22 Dec 2026)
+- Fixes (`5707c19`): Optimize My Limits numbers consistent (bond tier
+  ceiling 15, recommended per-payment cap 12, effective auto-approve
+  12); Ask MagneticPay contrast fixed (white/cyan on dark); legacy
+  toko-grosir labels explained in English ("Wholesale Market legacy
+  cross-origin endpoint"); guard FAIL checks open, PASS folded into
+  accordion. Local: tests 18/18, receipt export/verify proven, footer
+  links all 200 both sites.
+- Official conformance re-run approved by Tatang (HEAD `a54a1e4`,
+  `--scripted-only`, checker unmodified, DNS preload + Chrome
+  host-resolver for VM DNS): buyer **PASS** (25 PASS, P5 WARN partner,
+  P2 INFO), merchants **PASS** (26 PASS, P2 INFO).
+  Evidence: `evidence/conformance-*-judgepolish-2026-12-22.txt`.
+
+## Dark confirm modal + Devpost assets (22 Dec 2026)
+- Native `window.confirm()` removed from buyer page: approve, apply
+  recommended limits, and demo reset now use a dark in-app `<dialog>`
+  modal ("Confirm & Sign Receipt" / "Cancel", Cancel focused first,
+  backdrop/Esc cancels, fail-closed if dialog unsupported).
+- Extra bottom clearance (body padding-bottom 132px, footer 96px,
+  assistant scroll-margin 110px) so the fixed bottom nav cannot cover
+  the Ask MagneticPay / Developer controls at page end.
+- Local proof: `npm test` 19/19, self-check PASS, headless two-origin
+  flow: Hotel 42 BLOCK (3 FAIL open, 10 passed folded), honest 12
+  ALLOW, modal Cancel = 0 receipts, Confirm = signed receipt created,
+  0 native dialogs, trust 10/10, WebCrypto PASS.
+- Devpost screenshots (local, binary not in snapshot push):
+  `evidence/devpost-1-hero.png` … `devpost-6-security-trust.png`.
+- Script + copy-paste draft saved outside repo:
+  `../MAGNETICPAY-VIDEO-SCRIPT-1M45.md`,
+  `../MAGNETICPAY-DEVPOST-COPYPASTE.md`. NOT submitted.

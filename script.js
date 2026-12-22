@@ -48,6 +48,39 @@ async function fetchJson(url) {
   return JSON.parse(text);
 }
 
+
+/** Dark in-app confirmation modal; resolves true only on explicit confirm. */
+function confirmAction({ title, text, okLabel }) {
+  const modal = document.querySelector("#confirm-modal");
+  if (!modal?.showModal) return Promise.resolve(false); // fail closed, never native confirm
+  document.querySelector("#confirm-title").textContent = title;
+  document.querySelector("#confirm-text").textContent = text;
+  const ok = document.querySelector("#confirm-ok");
+  const cancel = document.querySelector("#confirm-cancel");
+  ok.textContent = okLabel;
+  const opener = document.activeElement;
+  return new Promise((resolve) => {
+    const done = (value) => {
+      ok.removeEventListener("click", onOk);
+      cancel.removeEventListener("click", onCancel);
+      modal.removeEventListener("cancel", onCancel);
+      modal.removeEventListener("click", onBackdrop);
+      if (modal.open) modal.close();
+      opener?.focus?.();
+      resolve(value);
+    };
+    const onOk = () => done(true);
+    const onCancel = () => done(false);
+    const onBackdrop = (e) => { if (e.target === modal) done(false); };
+    ok.addEventListener("click", onOk);
+    cancel.addEventListener("click", onCancel);
+    modal.addEventListener("cancel", onCancel);
+    modal.addEventListener("click", onBackdrop);
+    modal.showModal();
+    cancel.focus(); // safe default for an irreversible approval
+  });
+}
+
 class GuardPage {
   constructor() {
     this.state = loadState();
@@ -498,7 +531,13 @@ class GuardPage {
     });
     document.querySelector("#approve-btn")?.addEventListener("click", async () => {
       const status = document.querySelector("#guard-status");
-      if (!window.confirm("Approve this test payment and create a trust receipt? No real money moves.")) return;
+      const inv = this.lastInvoice;
+      const confirmed = await confirmAction({
+        title: "Confirm & Sign Receipt",
+        text: `Approve ${inv?.amount ?? ""} ${inv?.currency ?? "USDT-TEST"} to ${merchantDisplay(inv?.merchantId)} and create a signed trust receipt? Simulated test units only — no real money moves.`,
+        okLabel: "Confirm & Sign Receipt",
+      });
+      if (!confirmed) { status.textContent = "Approval cancelled. No receipt created."; return; }
       const res = await this.approvePayment({});
       status.textContent = res.ok ? `Receipt created: ${res.receipt.receiptHash.slice(0, 16)}…` : res.reason;
     });
@@ -536,9 +575,9 @@ class GuardPage {
         `Recommended: per-payment cap ${recommended.perPaymentCap} (effective auto-approve ${effectiveAutoApproveCap}), daily ${recommended.dailyCap}, Vault ${recommended.vaultLocked}, Trust Bond ${recommended.trustBond}.`;
       document.querySelector("#optimize-apply").hidden = false;
     });
-    document.querySelector("#optimize-apply")?.addEventListener("click", () => {
+    document.querySelector("#optimize-apply")?.addEventListener("click", async () => {
       if (!this.recommended) return;
-      if (!window.confirm("Apply the AI Coach recommended limits? Only you can raise limits.")) return;
+      if (!await confirmAction({ title: "Apply recommended limits?", text: "Apply the AI Coach recommended limits? Only you can raise limits — the agent cannot.", okLabel: "Apply limits" })) return;
       this.policy = { ...this.policy, ...this.recommended };
       this.state.policy = this.policy; this.save(); fillPolicy(); this.renderWallet(); this.renderPolicySummary();
       document.querySelector("#optimize-status").textContent = "Recommended limits applied by you.";
@@ -558,8 +597,8 @@ class GuardPage {
       this.renderPolicySummary();
       st.textContent = "Policy saved in this browser."; this.renderWallet();
     });
-    document.querySelector("#demo-reset")?.addEventListener("click", () => {
-      if (!window.confirm("Reset demo receipts, nonces and spent total?")) return;
+    document.querySelector("#demo-reset")?.addEventListener("click", async () => {
+      if (!await confirmAction({ title: "Reset demo data?", text: "Reset demo receipts, nonces and spent total?", okLabel: "Reset demo" })) return;
       this.state = { receipts: [], seenNonces: [], spentToday: 0, spentDay: new Date().toDateString(), policy: this.policy, audit: [], topups: 0, deviceKey: this.state.deviceKey || null };
       this.save(); this.renderReceipts(); this.renderWallet();
       document.querySelector("#policy-status").textContent = "Demo data reset.";

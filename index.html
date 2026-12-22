@@ -237,6 +237,15 @@
     </nav>
   </footer>
 
+  <dialog id="confirm-modal" class="confirm-modal" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <h2 id="confirm-title">Confirm</h2>
+    <p id="confirm-text"></p>
+    <div class="confirm-actions">
+      <button type="button" id="confirm-cancel" class="chip-btn confirm-cancel">Cancel</button>
+      <button type="button" id="confirm-ok" class="confirm-ok">Confirm &amp; Sign Receipt</button>
+    </div>
+  </dialog>
+
   <nav class="bottom-nav" aria-label="MagneticPay tabs">
     <button type="button" class="tab-btn is-active" data-tab="wallet">Wallet</button>
     <button type="button" class="tab-btn" data-tab="merchants">Merchants</button>
