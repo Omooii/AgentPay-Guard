@@ -66,3 +66,33 @@ Approved by Tatang: public GitHub repo + free public Vercel deploy.
 - Remaining: Tatang voice video <2 min (script updated to MagneticPay),
   Devpost draft rewrite + submit by 11 Jan 2027 23:00 WIB, BYOK/Otari
   real-key end-to-end, runtime provenance.
+
+## Optional assistant + easy reach — deployed + conformance PASS (22 Dec 2026)
+- User reported live page looked like an error / hard to reach: red
+  "API key required" badge, open key settings, demo buried in tabs.
+- Fix (`8316fd1`): assistant labelled optional on both sites,
+  deterministic AI Coach/mode is the stated default ("no API key
+  needed"), neutral green badge instead of the red error badge,
+  greeting explains deterministic default, key settings collapsed
+  under "Optional LLM settings" (runtime auto-open overridden).
+- Easy reach (`2935b8a`): first-screen one-tap demo in the hero —
+  big red "Hotel bill too high → watch BLOCK" (42 over 15 cap) and
+  big green "Honest hotel bill → watch ALLOW" (12) buttons, both
+  visible on a 390px phone first screen (screenshot
+  `evidence/magneticpay-first-screen-mobile.png`, local only);
+  thumb targets >=48-72px (chips 52, bottom nav 52, demo 68-72).
+  One tap selects Hotel Stay, opens Merchants, fetches cross-origin,
+  shows verdict + AI Coach. No settings anywhere in the path.
+- Local proof: `npm test` 17/17, self-check PASS, headless mobile
+  first screen + Hotel over-cap BLOCK coach line verified.
+- Live verified new version on both Vercel URLs (fetched 22 Dec
+  02:44 UTC): one-tap demo, deterministic-default text, optional
+  assistant, collapsed settings; no "API key required" text.
+- Official conformance re-run (HEAD `a54a1e4`, `--scripted-only`,
+  DNS preload + Chrome host-resolver, checker unmodified): buyer
+  **PASS** (25 PASS, P5 WARN, P2/P4 INFO), merchants **PASS**
+  (26 PASS). Checker typed its stand-in key into the collapsed
+  settings, proving the disclosure still opens for BYOK/Otari.
+  First buyer attempt failed P1 on a page-load timeout
+  (net::ERR_TIMED_OUT, file checks all PASS); immediate re-run PASS.
+  Evidence: `evidence/conformance-*-optional-easyreach-2026-12-22.txt`.
