@@ -39,3 +39,30 @@ Approved by Tatang: public GitHub repo + free public Vercel deploy.
   it with theirs); BYOK end-to-end with a real key, video <2 min
   with Tatang voice, Devpost draft/submit (deadline 11 Jan 2027
   23:00 WIB).
+
+## MagneticPay rebrand — deployed + conformance PASS (22 Dec 2026)
+- Rebrand approved by Tatang: MagneticPay open agentic wallet, 4 tabs
+  (Wallet/Merchants/Vault/Security & AI Coach), 4 merchants (Wholesale
+  Market, Mobile Top-Up, Travel eSIM, Hotel Stay), Allowance Vault $40 +
+  Trust Bond $50, agent-spendable $35, base auto-approve $5 raised to $15
+  by bond tier, deterministic AI Coach + Optimize My Limits, WebCrypto
+  ECDSA device-signed receipts. Includes the pending Policy Wallet upgrade.
+- Push approval granted; commits `cfe194a` (rebrand), `d72d202`
+  (devicePublicKey schema fix), `3afad53` (assistant always visible).
+  Vercel auto-deployed both projects; live titles verified MagneticPay.
+- Local proof: `npm test` 15/15, `npm run check` self-check PASS,
+  two-origin headless: Hotel Stay over-cap 42 BLOCK with AI Coach line,
+  honest 12 ALLOW, merchant network renders 4 merchants.
+- Official conformance (`cognizant-ai-labs/agentic-web` HEAD `a54a1e4`,
+  `check_site.mjs --scripted-only`, DNS preload + Chrome host-resolver
+  rules for VM DNS, checker unmodified):
+  - Buyer https://agentpay-guard-pied.vercel.app — **PASS** (25 PASS,
+    P5 WARN partner contact, P2 INFO scripted-only).
+  - Merchants https://toko-grosir-market-seven.vercel.app — **PASS**
+    (26 PASS, P2 INFO scripted-only).
+  - Evidence: `evidence/conformance-*-magneticpay-2026-12-22.txt`.
+  - Two real bugs found/fixed during re-run: devicePublicKey schema
+    extra-fields (P1), assistant input hidden in Security tab (P1).
+- Remaining: Tatang voice video <2 min (script updated to MagneticPay),
+  Devpost draft rewrite + submit by 11 Jan 2027 23:00 WIB, BYOK/Otari
+  real-key end-to-end, runtime provenance.
