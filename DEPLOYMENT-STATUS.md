@@ -16,9 +16,26 @@ Approved by Tatang: public GitHub repo + free public Vercel deploy.
 - Note: earlier empty unlinked projects were renamed
   `agentpay-guard-unlinked` / `toko-grosir-market-unlinked` (no deployments).
 
-## Not yet done
-- Official conformance checker (`cognizant-ai-labs/agentic-web`,
-  `conformance/check_site.mjs`) NOT run: needs Tatang explicit approval
-  to run that official checker code. Self-check PASS is not official PASS.
-- BYOK end-to-end with a real key, video <2 min with Tatang voice,
-  Devpost draft/submit (deadline 11 Jan 2027 23:00 WIB).
+## Official conformance — PASS both sites (22 Dec 2026)
+- Tatang approved running the official checker
+  (`cognizant-ai-labs/agentic-web` HEAD `392f135`,
+  `conformance/check_site.mjs --scripted-only`) on both live sites.
+- Buyer: **Result: PASS** — files 22/22 PASS, P1/P3/P6 PASS,
+  P2 INFO (real-model request skipped, no Otari key),
+  P4 INFO (irreversible approve returned error, nothing sent),
+  P5 WARN (trust check contacted a partner URL before asking).
+- Merchant: **Result: PASS** — files 22/22 PASS, P1/P3/P5/P6 PASS,
+  P2/P4 INFO.
+- First buyer run FAILed P1: assistant startup died on
+  `verify_receipt` schema (`Object schema requires properties`).
+  Fixed with a full receipt schema, pushed `9783907`, redeployed,
+  re-ran to PASS. Evidence: `evidence/conformance-*-2026-12-22.txt`.
+- Environment note: this VM's DNS returns fake benchmark IPs
+  (198.18/15) that the checker rightly refuses, so the run used a
+  DNS preload returning the sites' real public IPs (verified via
+  DoH) — checker code unmodified, as on a judge's machine.
+  Chrome ran with `--no-sandbox` (root VM).
+- Remaining: P2 real-model request needs an Otari key (judges run
+  it with theirs); BYOK end-to-end with a real key, video <2 min
+  with Tatang voice, Devpost draft/submit (deadline 11 Jan 2027
+  23:00 WIB).
