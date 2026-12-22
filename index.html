@@ -191,7 +191,8 @@
           <a href="https://github.com/Omooii/AgentPay-Guard">GitHub repo</a>
         </nav>
       </section>
-      <section id="assistant" class="card assistant" aria-labelledby="assistant-heading">
+    </div>
+      <section id="assistant" class="card assistant" data-agent-check-section="assistant" aria-labelledby="assistant-heading">
         <h2 id="assistant-heading">Ask MagneticPay</h2>
         <p>Ask it to check a merchant and evaluate an invoice. It cannot use a real wallet or card.</p>
         <p class="assistant-note">BYOK: your key goes only to the LLM router you choose in the settings panel — never to the merchant. The deterministic guard and AI Coach work with no key at all. You confirm approval before any receipt is created.</p>
@@ -205,7 +206,6 @@
           <div data-ns-slot="settings"></div>
         </div>
       </section>
-    </div>
   </main>
 
   <footer class="site-footer container">
