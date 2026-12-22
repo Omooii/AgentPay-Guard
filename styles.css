@@ -380,3 +380,6 @@ button{min-height:48px;touch-action:manipulation}
 .confirm-cancel{background:transparent;color:#e0f2fe;border:1px solid #155e75}
 .confirm-ok{background:#0891b2;color:#fff;border:1px solid #22d3ee}
 .confirm-ok:hover{background:#06b6d4}
+
+/* MagneticPay logo */
+.brand-logo{width:46px;height:46px;border-radius:12px;flex:0 0 auto;box-shadow:0 6px 18px rgba(34,211,238,.22)}

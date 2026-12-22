@@ -366,3 +366,6 @@ button{min-height:48px;touch-action:manipulation}
 .passed-checks>summary{cursor:pointer;color:#6ee7b7;font-weight:700;min-height:32px}
 .passed-checks .checks-list{margin-top:10px}
 #decision-checks-failed{margin-top:10px}
+
+/* MagneticPay logo */
+.brand-logo{width:46px;height:46px;border-radius:12px;flex:0 0 auto;box-shadow:0 6px 18px rgba(34,211,238,.22)}
