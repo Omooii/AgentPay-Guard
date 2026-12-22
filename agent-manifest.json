@@ -25,11 +25,13 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "https://toko-grosir-market-seven.vercel.app"
+  ],
   "peer_policy": {
-    "mode": "open",
+    "mode": "closed",
     "deny_origins": [],
-    "note": "Buyer contacts visitor-chosen merchant origins only after consent; merchant allowlist and caps still apply. Tighten to the deployed merchant origin before submission."
+    "note": "Buyer contacts only the deployed Toko/Grosir Market merchant origin; merchant allowlist and caps still apply."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

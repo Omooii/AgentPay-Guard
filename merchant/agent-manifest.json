@@ -23,11 +23,13 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "https://agentpay-guard-pied.vercel.app"
+  ],
   "peer_policy": {
-    "mode": "open",
+    "mode": "closed",
     "deny_origins": [],
-    "note": "Merchant shares read-only invoice actions with any buyer site; it never receives buyer keys or payment credentials."
+    "note": "Merchant shares read-only invoice actions only with the deployed AgentPay Guard buyer origin; it never receives buyer keys or payment credentials."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

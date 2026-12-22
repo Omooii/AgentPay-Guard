@@ -3,7 +3,7 @@
 import { DEFAULT_POLICY, evaluateInvoice, buildReceipt, verifyReceipt, validatePolicy } from "./guard-core.js";
 
 const STORAGE_KEY = "agentpay_guard_v1";
-const DEFAULT_MERCHANT_URL = "http://127.0.0.1:8082/";
+const DEFAULT_MERCHANT_URL = "https://toko-grosir-market-seven.vercel.app/";
 
 function loadState() {
   try {
