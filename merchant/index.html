@@ -66,16 +66,17 @@
       </div>
     </section>
     <section id="assistant" class="card assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask MagneticPay Merchants</h2>
-      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose below.</p>
-      <p id="assistant-status" role="status">Connecting the assistant…</p>
+      <h2 id="assistant-heading">Ask MagneticPay Merchants <span class="optional-pill">optional</span></h2>
+      <p><strong>Deterministic mode is the default and is already active — no API key needed.</strong> Catalogs and invoices above work without any LLM.</p>
+      <p class="assistant-note">This chat is an optional extra. It only answers if you choose to connect your own LLM in the collapsed settings below; then your messages and this page's data go to that provider. Nothing here is broken without a key.</p>
+      <p id="assistant-status" class="assistant-status-ok" role="status">✓ Deterministic mode active — no API key needed. Optional LLM chat is off.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
         <div class="assistant-panels">
           <div data-ns-slot="chat"></div>
           <div data-ns-slot="agents"></div>
         </div>
-        <div data-ns-slot="settings"></div>
+        <details class="optional-llm-settings"><summary>Optional LLM settings</summary><p class="assistant-note">Only open this if you want the optional chat assistant. The merchants work fully without it.</p><div data-ns-slot="settings"></div></details>
       </div>
     </section>
   </main>

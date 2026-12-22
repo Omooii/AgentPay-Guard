@@ -94,3 +94,11 @@ body > dialog button { margin-right: 8px; }
   .assistant-review dd { margin-bottom: 8px; }
 }
 #agent-app input, #agent-app select, #agent-app textarea { background: var(--ns-bg); color: var(--ns-fg); border: 1px solid var(--ns-border); }
+
+/* Optional-assistant presentation: no-key is the working default, not an error. */
+.optional-pill{display:inline-block;vertical-align:middle;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#075985;background:#e0f2fe;border:1px solid #38bdf8;border-radius:999px;padding:2px 9px}
+.assistant-status-ok{color:#166534;background:#dcfce7;border:1px solid #86efac;border-radius:10px;padding:9px 12px;font-weight:600}
+#agent-app .ns-llmbadge.optional{background:#dcfce7;color:#166534;border:1px solid #22c55e}
+.optional-llm-settings{margin-top:14px;border:1px solid var(--ns-border,#d0d7de);border-radius:10px;padding:10px 12px}
+.optional-llm-settings>summary{cursor:pointer;font-weight:700;color:var(--ns-muted,#59636e)}
+.optional-llm-settings:not([open])>summary{list-style-position:outside}

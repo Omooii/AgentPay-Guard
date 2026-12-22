@@ -156,7 +156,7 @@
             <button type="button" class="chip-btn" id="webcrypto-btn">Run WebCrypto signature check</button>
           </div>
           <p id="optimize-status" class="status-line" role="status"></p>
-          <p class="muted">Dual mode: deterministic AI Coach runs offline with no key. Optionally connect your own LLM via BYOK / Mozilla Otari in the assistant settings below — your key goes only to your router, never to a merchant.</p>
+          <p class="muted"><strong>Default: deterministic AI Coach — active now, no API key needed.</strong> The chat assistant below is optional; only connect your own LLM (BYOK / Mozilla Otari) if you want it. Your key goes only to your router, never to a merchant.</p>
         </div>
       </section>
       <section id="policy" class="card" aria-labelledby="policy-heading">
@@ -193,17 +193,17 @@
       </section>
     </div>
       <section id="assistant" class="card assistant" data-agent-check-section="assistant" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Ask MagneticPay</h2>
-        <p>Ask it to check a merchant and evaluate an invoice. It cannot use a real wallet or card.</p>
-        <p class="assistant-note">BYOK: your key goes only to the LLM router you choose in the settings panel — never to the merchant. The deterministic guard and AI Coach work with no key at all. You confirm approval before any receipt is created.</p>
-        <p id="assistant-status" role="status">Connecting the assistant…</p>
+        <h2 id="assistant-heading">Ask MagneticPay <span class="optional-pill">optional</span></h2>
+        <p><strong>Deterministic AI Coach is the default and is already active — no API key needed.</strong> Use the Merchants and Security &amp; AI tabs for invoice checks, ALLOW / BLOCK decisions and signed receipts.</p>
+        <p class="assistant-note">This chat is an optional extra. It only answers if you choose to connect your own LLM (BYOK / Mozilla Otari) in the collapsed settings below; your key goes only to your router, never to a merchant. Nothing here is broken without a key, and you still confirm approval before any receipt is created.</p>
+        <p id="assistant-status" class="assistant-status-ok" role="status">✓ Deterministic coach active — no API key needed. Optional LLM chat is off.</p>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
           <div class="assistant-panels">
             <div data-ns-slot="chat"></div>
             <div data-ns-slot="agents"></div>
           </div>
-          <div data-ns-slot="settings"></div>
+          <details class="optional-llm-settings"><summary>Optional LLM settings</summary><p class="assistant-note">Only open this if you want the optional chat assistant. MagneticPay works fully without it.</p><div data-ns-slot="settings"></div></details>
         </div>
       </section>
   </main>

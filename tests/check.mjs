@@ -182,3 +182,20 @@ test("MagneticPay UI: 4 tabs, English labels, spec badges", () => {
   assert.ok(merchantHtml.includes("MagneticPay Merchants"));
   assert.ok(!/Toko|Grosir/.test(merchantHtml));
 });
+
+test("optional assistant: deterministic default, no red key error, settings collapsed", () => {
+  for (const base of ["", "merchant/"]) {
+    const html = readFileSync(root + base + "index.html", "utf8");
+    const site = readFileSync(root + base + "site.js", "utf8");
+    const css = readFileSync(root + base + "assistant.css", "utf8");
+    assert.match(html, /Deterministic (AI Coach|mode) is the default/);
+    assert.match(html, /no API key needed/);
+    assert.match(html, /<details class="optional-llm-settings"><summary>Optional LLM settings<\/summary>/);
+    assert.ok(!html.includes("API key required"), base + "index.html");
+    assert.ok(!html.includes("Connecting the assistant"), base + "index.html");
+    assert.match(site, /presentOptionalAssistant\(needsKey\)/);
+    assert.match(site, /settings\.open = false/);
+    assert.match(site, /ns-llmbadge optional/);
+    assert.match(css, /\.ns-llmbadge\.optional\{background:#dcfce7/);
+  }
+});

@@ -17,7 +17,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "I am MagneticPay Merchants: Wholesale Market, Mobile Top-Up, Travel eSIM and Hotel Stay. Ask for a catalog or an invoice; buyer agents verify it before paying.";
+  static GREETING = "Deterministic mode is active by default — no API key needed. Use the catalog and invoice controls above; buyer agents verify invoices before paying. This chat is optional: connect your own LLM in Optional LLM settings only if you want to talk to an assistant.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
@@ -46,22 +46,39 @@ export class AssistantMount {
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
-      // Without a key the chat cannot answer yet. This is the same test as the
-      // runtime's "API key required" badge in runtime/ui.js.
+      // No key is the normal default, not an error: the deterministic
+      // coach/mode runs locally and the LLM chat is purely optional.
       const needsKey = !booted.engine.mockLLM
         && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
       status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : "Assistant connected to this page.";
-      if (!needsKey) {
-        AssistantMount.greet();
-      }
+        ? "✓ Deterministic mode active · LLM optional — no API key needed."
+        : "Optional LLM assistant connected to this page.";
+      AssistantMount.presentOptionalAssistant(needsKey);
+      AssistantMount.greet();
       return booted.engine;
     } catch (error) {
       // The page must keep working without the assistant.
-      status.textContent = "The assistant could not load. You can still use the page directly.";
+      status.textContent = "Optional chat did not load — deterministic mode still works. Use the page directly.";
       console.error("Assistant startup failed", error);
       return null;
+    }
+  }
+
+  /**
+   * Present the no-key state as the working default: neutral badge (never the
+   * runtime's red "API key required" error) and key settings collapsed.
+   * The visitor can still open Optional LLM settings and connect a key;
+   * conformance drivers likewise open the closed settings disclosure.
+   */
+  static presentOptionalAssistant(needsKey) {
+    const settings = document.querySelector("details.ns-settings");
+    if (settings) settings.open = false;
+    if (!needsKey) return;
+    const badge = document.querySelector(".ns-llmbadge");
+    if (badge) {
+      badge.className = "ns-llmbadge optional";
+      badge.textContent = "Deterministic mode active · LLM optional";
+      badge.title = "MagneticPay runs deterministically in your browser. Connecting an LLM is optional.";
     }
   }
 
