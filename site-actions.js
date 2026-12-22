@@ -71,7 +71,7 @@ export function registerSiteActions(actions) {
             settlement: { type: "string" },
             receiptHash: { type: "string" },
             deviceSignature: { type: "string" },
-            devicePublicKey: { type: "object", additionalProperties: true, properties: { kty: { type: "string" }, crv: { type: "string" }, x: { type: "string" }, y: { type: "string" } } },
+            devicePublicKey: { type: "object", additionalProperties: false, properties: { kty: { type: "string" }, crv: { type: "string" }, x: { type: "string" }, y: { type: "string" }, ext: { type: "boolean" }, key_ops: { type: "array", items: { type: "string" } } } },
           },
         },
       },
