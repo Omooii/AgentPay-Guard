@@ -5,7 +5,7 @@ import { App } from "../script.js";
 export function registerSiteActions(actions) {
   actions.register({
     name: "get_guard_state",
-    description: "Read AgentPay Guard policy, caps and receipts (read-only).",
+    description: "Read MagneticPay wallet policy, caps and receipts (read-only).",
     effect: "read",
     callerOrigins: ["*"],
     inputSchema: { type: "object", properties: {}, additionalProperties: false },

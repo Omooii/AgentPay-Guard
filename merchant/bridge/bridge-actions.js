@@ -4,7 +4,7 @@ import { App } from "../script.js";
 export function registerSiteActions(actions) {
   actions.register({
     name: "get_merchant_state",
-    description: "Read Toko/Grosir Market identity, catalog and invoice variants.",
+    description: "Read MagneticPay Merchants identity, catalog and invoice variants.",
     effect: "read",
     callerOrigins: ["*"],
     inputSchema: { type: "object", properties: {}, additionalProperties: false },

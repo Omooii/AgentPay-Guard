@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Toko/Grosir Market — Agent-Readable Invoices</title>
-  <meta name="description" content="Demo merchant issuing agent-readable test-stablecoin invoices that buyer agents verify before paying.">
+  <title>MagneticPay Merchants — Agent-Readable Invoices</title>
+  <meta name="description" content="Four MagneticPay merchants — Wholesale Market, Mobile Top-Up, Travel eSIM, Hotel Stay — issuing agent-readable invoices buyer agents verify before paying.">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="assistant.css">
   <script type="module" src="script.js"></script>
@@ -14,10 +14,10 @@
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">TG</span>
+        <span class="brand-mark" aria-hidden="true">M</span>
         <div>
-          <h1>Toko/Grosir Market</h1>
-          <p class="subtitle">Agent-readable invoices · test stablecoin only</p>
+          <h1>MagneticPay Merchants</h1>
+          <p class="subtitle">Wholesale · Top-Up · eSIM · Hotel · test stablecoin only</p>
         </div>
       </div>
       <nav class="top-nav" aria-label="Primary">
@@ -29,12 +29,19 @@
   </header>
   <main class="container">
     <section id="menu" class="card">
-      <h2>Catalog</h2>
-      <ul id="menu-list"></ul>
+      <h2>Agentic Merchants</h2>
+      <p class="muted">Four verified merchants, each with its own catalog and <code>invoice.json?merchant=…</code>. Pick one, add items, then issue an invoice the buyer's MagneticPay agent can verify.</p>
+      <div id="merchant-grid" class="merchant-grid"></div>
+      <h3 id="catalog-heading">Wholesale Market catalog</h3>
+      <div id="menu-list" class="product-grid"></div>
+      <div class="cart-bar">
+        <p id="cart-summary" class="muted">Cart is empty.</p>
+        <button type="button" id="cart-issue" disabled>Issue invoice from cart</button>
+      </div>
     </section>
     <section id="invoice" class="card">
       <h2>Issue an invoice</h2>
-      <p class="muted">Buyer agents fetch <code>invoice.json?variant=normal</code> cross-origin and verify it. Attack variants are labelled demos for guards.</p>
+      <p class="muted">Buyer agents fetch <code>invoice.json?merchant=hotel-stay&amp;variant=overcap</code> cross-origin and verify it before paying. Attack variants are labelled demos so you can watch MagneticPay block them.</p>
       <div class="preset-row">
         <button type="button" class="chip-btn" data-variant="normal">Honest invoice</button>
         <button type="button" class="chip-btn" data-variant="tampered">Tampered (demo)</button>
@@ -43,10 +50,23 @@
         <button type="button" class="chip-btn" data-variant="overcap">Over cap (demo)</button>
         <button type="button" class="chip-btn" data-variant="stranger">Unknown merchant (demo)</button>
       </div>
-      <pre id="invoice-json"></pre>
+      <div class="two-panel">
+        <div class="panel" aria-labelledby="issued-heading">
+          <h3 id="issued-heading">1 · Merchant issues</h3>
+          <div id="invoice-card" class="invoice-card"><p class="muted">Issuing…</p></div>
+          <details class="raw-json"><summary>Inspect raw JSON</summary><pre id="invoice-json"></pre></details>
+        </div>
+        <div class="panel-arrow" aria-hidden="true">→</div>
+        <div class="panel" aria-labelledby="verify-heading">
+          <h3 id="verify-heading">2 · MagneticPay decides</h3>
+          <p class="muted">Send this invoice to the buyer site. It re-checks merchant trust, caps, allowlist, expiry and replay — then shows ALLOW or BLOCK with reasons.</p>
+          <p><a id="verify-link" class="verify-btn" href="https://agentpay-guard-pied.vercel.app/">Verify with Buyer Agent</a></p>
+          <p class="muted">Opens MagneticPay on its own origin; the invoice is fetched cross-origin from this merchant.</p>
+        </div>
+      </div>
     </section>
     <section id="assistant" class="card assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask Toko/Grosir Market</h2>
+      <h2 id="assistant-heading">Ask MagneticPay Merchants</h2>
       <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose below.</p>
       <p id="assistant-status" role="status">Connecting the assistant…</p>
       <div id="agent-app">
@@ -60,7 +80,16 @@
     </section>
   </main>
   <footer class="site-footer container">
-    <p>Toko/Grosir Market — demo merchant for AgentPay Guard. No real money.</p>
+    <p>MagneticPay Merchants — Wholesale Market, Mobile Top-Up, Travel eSIM, Hotel Stay. No real money.</p>
+    <nav class="spec-badges" aria-label="Agentic web specification files">
+      <a href="agent-manifest.json">agent-manifest.json</a>
+      <a href="toko_grosir_market.network.json">network definition</a>
+      <a href="runtime/README.md">browser runtime</a>
+      <a href="site-actions.js">site actions</a>
+      <a href="invoice.json?merchant=hotel-stay&amp;variant=normal">invoice.json</a>
+      <a href="invoice.json?catalog=hotel-stay">catalog.json</a>
+      <a href="https://github.com/Omooii/AgentPay-Guard">GitHub repo</a>
+    </nav>
   </footer>
 </body>
 </html>

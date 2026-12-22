@@ -285,3 +285,57 @@ textarea{background:var(--surface-2);border:1px solid var(--border);color:var(--
 :focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (max-width:640px){.top-nav{gap:10px;flex-wrap:wrap}.card{padding:16px}.verdict{font-size:1.6rem}}
+
+/* Policy Wallet + two-panel Merchant→Buyer + product/invoice cards */
+.two-panel{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:start;margin-top:16px}
+.panel{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:16px;min-width:0}
+.panel h3{margin:0 0 10px;font-size:1rem}
+.panel-arrow{align-self:center;font-size:1.6rem;color:#7dd3fc;font-weight:800}
+.invoice-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;display:grid;gap:8px}
+.invoice-card .inv-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.invoice-card .inv-total{font-size:1.5rem;font-weight:800}
+.invoice-card ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;color:var(--muted);font-size:.92rem}
+.invoice-card li{display:flex;justify-content:space-between;gap:10px}
+.inv-meta{color:var(--muted);font-size:.82rem;word-break:break-all}
+.raw-json{margin-top:10px}.raw-json summary{cursor:pointer;color:#93c5fd;font-weight:600;font-size:.9rem}
+.wallet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:14px 0}
+.wallet-stat{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:14px;display:grid;gap:2px}
+.wallet-stat span{font-size:1.6rem;font-weight:800}
+.wallet-stat small{color:var(--muted)}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+.product-card{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:16px;display:grid;gap:6px}
+.product-card h3{margin:0;font-size:1.02rem}
+.product-card .price{font-size:1.25rem;font-weight:800}
+.product-card .qty{color:#7dd3fc;font-weight:700;font-size:.9rem;min-height:1.2em}
+.cart-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.verify-btn{display:inline-block;background:var(--primary);color:#fff;border-radius:10px;padding:12px 18px;font-weight:700;text-decoration:none}
+.verify-btn:hover{background:var(--primary-hover)}
+.spec-badges{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.spec-badges a{border:1px solid var(--border);border-radius:999px;padding:4px 12px;color:#93c5fd;text-decoration:none;font-size:.82rem;background:var(--surface)}
+.spec-badges a:hover{color:#fff;border-color:#38bdf8}
+@media (max-width:760px){.two-panel{grid-template-columns:1fr}.panel-arrow{transform:rotate(90deg);justify-self:center}}
+
+/* MagneticPay: cyan wallet theme, 4 tabs, mobile bottom navigation */
+.magnetic{--primary:#0891b2;--primary-hover:#06b6d4;--ns-primary:#0891b2;--ns-accent:#22d3ee;padding-bottom:76px}
+.magnetic .brand-mark{background:linear-gradient(135deg,#06b6d4,#2563eb);border-radius:50%}
+.magnetic .container{width:min(880px,94vw)}
+.tab-btn{background:transparent;border:1px solid transparent;color:var(--muted);padding:8px 12px;border-radius:999px}
+.tab-btn.is-active{color:#22d3ee;border-color:#155e75;background:rgba(8,145,178,.15)}
+.tab-btn:hover{background:rgba(8,145,178,.2)}
+.bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:20;display:flex;gap:4px;background:rgba(10,18,38,.94);border:1px solid var(--border);border-radius:999px;padding:6px;backdrop-filter:blur(10px);max-width:96vw}
+.bottom-nav .tab-btn{font-size:.88rem}
+.wallet-home{text-align:left;background:linear-gradient(160deg,#0e2a4a,#121933 65%)}
+.balance-label{color:var(--muted);margin:0}
+.balance-big{font-size:clamp(2rem,7vw,3rem);font-weight:800;margin:2px 0;color:#22d3ee}
+.balance-big small{font-size:1rem;color:var(--text)}
+.wallet-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 6px}
+.wallet-actions button{padding:14px;border-radius:999px;font-size:1rem}
+#merchant-search{width:100%;margin:12px 0}
+.merchant-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.merchant-card{background:var(--surface-2);border:1px solid var(--border);border-radius:16px;padding:16px;display:grid;gap:8px;align-content:start}
+.merchant-card h3{margin:0}
+.merchant-card.is-selected{border-color:#22d3ee;box-shadow:0 0 0 1px #22d3ee inset}
+.merchant-card button{margin-top:auto}
+.coach-box{background:var(--surface-2);border:1px solid #155e75;border-radius:14px;padding:16px;margin-top:14px}
+.coach-line{color:#a5f3fc;background:rgba(8,145,178,.14);border-radius:10px;padding:10px 12px}
+@media (max-width:640px){.top-nav{display:none}.wallet-actions button{padding:12px}}

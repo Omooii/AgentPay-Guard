@@ -17,7 +17,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "I check a merchant site\u2019s trust, evaluate its invoice against your caps and replay rules, and only approve with a trust receipt. Test units only.";
+  static GREETING = "I am MagneticPay. I check a merchant site\u2019s trust, evaluate its invoice against your caps and replay rules, and only approve with a trust receipt. Test units only.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after

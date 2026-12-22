@@ -3,130 +3,229 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AgentPay Guard — No Receipt, No Payment</title>
-  <meta name="description" content="Buyer-side guard for agent payments: merchant trust check, invoice policy evaluation, attack blocking, verifiable trust receipt. Test stablecoin only.">
+  <title>MagneticPay — Open Agentic Wallet</title>
+  <meta name="description" content="MagneticPay: an open agentic wallet in your browser. Allowance Vault, Trust Bond, AI Coach and signed trust receipts guard every agent payment. Simulated USDT-TEST only, no real money.">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="assistant.css">
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
 </head>
-<body>
+<body class="magnetic">
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">AG</span>
+        <span class="brand-mark" aria-hidden="true">M</span>
         <div>
-          <h1>AgentPay Guard</h1>
-          <p class="subtitle">No receipt, no payment · test stablecoin only, no real money</p>
+          <h1>MagneticPay</h1>
+          <p class="subtitle">Open Agentic Wallet · simulated USDT-TEST, no real money</p>
         </div>
       </div>
       <nav class="top-nav" aria-label="Primary">
-        <a href="#guard">Guard</a>
-        <a href="#trust">Merchant trust</a>
-        <a href="#receipts">Receipts</a>
-        <a href="#impact">Reuse</a>
-        <a href="#assistant">Assistant</a>
+        <button type="button" class="tab-btn is-active" data-tab="wallet">Wallet</button>
+        <button type="button" class="tab-btn" data-tab="merchants">Merchants</button>
+        <button type="button" class="tab-btn" data-tab="vault">Vault</button>
+        <button type="button" class="tab-btn" data-tab="security">Security &amp; AI</button>
       </nav>
     </div>
   </header>
 
-  <main class="container">
+  <main class="container app-shell">
     <section class="hero" aria-labelledby="hero-heading">
-      <p class="eyebrow">Open Agentic Web · buyer-side safety</p>
-      <h2 id="hero-heading">Agents can discover shops. Who stops a bad invoice?</h2>
-      <p>AgentPay Guard checks the merchant site, then every invoice, before approval — and leaves a receipt anyone can verify. Built for small shops and buyers, not just demos.</p>
-      <ol class="flow" aria-label="How it works">
-        <li><strong>1 · Discover</strong><span>Fetch merchant manifest cross-origin</span></li>
-        <li><strong>2 · Trust</strong><span>AgentScope checks network, CORS, bridge</span></li>
-        <li><strong>3 · Guard</strong><span>Caps, allowlist, expiry, replay, item total</span></li>
-        <li><strong>4 · Receipt</strong><span>Human confirms; SHA-256 receipt issued</span></li>
-      </ol>
-    </section>
-    <section id="guard" class="card" aria-labelledby="guard-heading">
-      <h2 id="guard-heading">Check an invoice before your agent pays</h2>
-      <p class="muted" id="policy-summary">Loading policy…</p>
-      <label>Merchant site URL
-        <input id="merchant-url" type="url" autocomplete="url">
-      </label>
-      <div class="preset-row" aria-label="Invoice scenarios">
-        <button type="button" class="chip-btn" data-variant="normal">Honest invoice</button>
-        <button type="button" class="chip-btn" data-variant="tampered">Tampered amount</button>
-        <button type="button" class="chip-btn" data-variant="replay">Replay nonce</button>
-        <button type="button" class="chip-btn" data-variant="expired">Expired</button>
-        <button type="button" class="chip-btn" data-variant="overcap">Over cap</button>
-        <button type="button" class="chip-btn" data-variant="stranger">Unknown merchant</button>
-      </div>
-      <p id="guard-status" class="status-line" role="status">Pick a scenario. The guard checks merchant trust first, then the invoice.</p>
-      <div id="decision-box" hidden>
-        <p id="decision-verdict" class="verdict">—</p>
-        <ul id="decision-reasons"></ul>
-        <ul id="decision-checks" class="checks-list" aria-label="Invoice checks"></ul>
-        <details><summary>Invoice JSON</summary><pre id="decision-invoice"></pre></details>
-        <button type="button" id="approve-btn" disabled>Approve and create trust receipt</button>
-      </div>
+      <p class="eyebrow">Open Agentic Web · no receipt, no payment</p>
+      <h2 id="hero-heading">Your agent can shop. MagneticPay decides what it may pay.</h2>
+      <p>Every invoice is fetched cross-origin, checked against your Allowance Vault, Trust Bond, caps, allowlist and replay log — then explained by the AI Coach before you approve. No connect-wallet, no deposit, no swap.</p>
     </section>
 
-    <section id="policy" class="card" aria-labelledby="policy-heading">
-      <h2 id="policy-heading">Your guard policy</h2>
-      <p class="muted">Stored only in this browser. Lower caps are safer; the agent cannot raise them.</p>
-      <div class="policy-grid">
-        <label>Per-payment cap <input id="policy-per" type="number" min="1" step="1"></label>
-        <label>Daily cap <input id="policy-daily" type="number" min="1" step="1"></label>
-        <label>Allowed merchant IDs (comma-separated) <input id="policy-allow" type="text"></label>
-      </div>
-      <div class="preset-row"><button type="button" id="policy-save">Save policy</button><button type="button" class="chip-btn" id="demo-reset">Reset demo data</button></div>
-      <p id="policy-status" class="status-line" role="status"></p>
-    </section>
-
-    <section id="trust" class="card" aria-labelledby="trust-heading">
-      <h2 id="trust-heading">Merchant trust (AgentScope panel)</h2>
-      <p class="muted">Deterministic manifest, CORS, network and bridge checks on the merchant origin before any invoice is trusted.</p>
-      <div id="trust-results" hidden>
-        <p id="trust-summary"></p>
-        <ul id="trust-checks" class="checks-list"></ul>
-      </div>
-    </section>
-
-    <section id="receipts" class="card" aria-labelledby="receipts-heading">
-      <h2 id="receipts-heading">Trust receipts</h2>
-      <p class="muted">Spent today: <span id="spent-today">0</span> USDT-TEST (simulated).</p>
-      <ul id="receipt-list" class="checks-list"></ul>
-      <div class="preset-row"><button type="button" class="chip-btn" id="receipt-export">Export receipts JSON</button></div>
-      <label>Verify a receipt (paste JSON)
-        <textarea id="receipt-input" rows="4" placeholder='{"type":"agentpay-trust-receipt/v1", ...}'></textarea>
-      </label>
-      <div class="preset-row"><button type="button" id="receipt-verify">Verify receipt</button></div>
-      <p id="receipt-status" class="status-line" role="status"></p>
-    </section>
-
-    <section id="impact" class="card" aria-labelledby="impact-heading">
-      <h2 id="impact-heading">Reuse this guard</h2>
-      <p class="muted">The policy engine is a small, dependency-free module. Copy <code>guard-core.js</code>, set your caps and allowlist, publish invoices as JSON, and run the included conformance self-check. Template and invoice schema ship in <code>template/</code>.</p>
-      <ul class="impact-list">
-        <li><strong>For buyers:</strong> an agent cannot quietly overspend or pay a swapped amount.</li>
-        <li><strong>For small merchants:</strong> agent-readable invoices without a payment platform lock-in.</li>
-        <li><strong>For the open web:</strong> trust checks and receipts travel across origins; no central server.</li>
-      </ul>
-    </section>
-
-    <section id="assistant" class="card assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask AgentPay Guard</h2>
-      <p>Ask it to check a merchant and evaluate an invoice. It cannot use a real wallet or card.</p>
-      <p class="assistant-note">BYOK: your key goes only to the LLM router you choose in the settings panel — never to the merchant. The deterministic guard works with no key at all. You confirm approval before any receipt is created.</p>
-      <p id="assistant-status" role="status">Connecting the assistant…</p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
+    <!-- 1 WALLET -->
+    <div data-panel="wallet">
+      <section id="wallet" class="card wallet-home" aria-labelledby="wallet-heading">
+        <h2 id="wallet-heading" class="sr-only">Wallet</h2>
+        <p class="balance-label">Wallet balance</p>
+        <p class="balance-big">$<span id="wallet-balance">125.00</span> <small>USDT-TEST</small></p>
+        <p class="muted">Agent-spendable <strong id="wallet-spendable">35</strong> · daily allowance left <strong id="wallet-allowance">35</strong> · auto-approve cap <strong id="wallet-percap">15</strong></p>
+        <div class="wallet-actions">
+          <button type="button" id="receive-btn">↓ Receive</button>
+          <button type="button" id="send-btn">↑ Send</button>
         </div>
-        <div data-ns-slot="settings"></div>
-      </div>
-    </section>
+        <p id="wallet-action-status" class="status-line" role="status">Receive tops up test balance. Send starts an agent checkout at a verified merchant.</p>
+      </section>
+      <section class="card" aria-labelledby="feed-heading">
+        <h2 id="feed-heading">Live Security Feed</h2>
+        <ul id="audit-list" class="checks-list"><li class="check-item"><div><p class="muted">No decisions yet. Open Merchants and verify an invoice.</p></div></li></ul>
+      </section>
+      <section id="receipts" class="card" aria-labelledby="receipts-heading">
+        <h2 id="receipts-heading">Signed receipts</h2>
+        <p class="muted">Spent today: <span id="spent-today">0</span> USDT-TEST (simulated).</p>
+        <ul id="receipt-list" class="checks-list"></ul>
+        <div class="preset-row"><button type="button" class="chip-btn" id="receipt-export">Export receipts JSON</button></div>
+        <label>Verify a receipt (paste JSON)
+          <textarea id="receipt-input" rows="4" placeholder='{"type":"magneticpay-trust-receipt/v1", ...}'></textarea>
+        </label>
+        <div class="preset-row"><button type="button" id="receipt-verify">Verify receipt</button></div>
+        <p id="receipt-status" class="status-line" role="status"></p>
+      </section>
+    </div>
+
+    <!-- 2 MERCHANTS -->
+    <div data-panel="merchants" hidden>
+      <section class="card" aria-labelledby="merchants-heading">
+        <h2 id="merchants-heading">Agentic Merchants</h2>
+        <p class="muted">Verified network. Each merchant publishes its own catalog and <code>invoice.json</code> on the merchant origin; MagneticPay fetches and verifies cross-origin.</p>
+        <label class="sr-only" for="merchant-search">Search verified merchants</label>
+        <input id="merchant-search" type="search" placeholder="Search verified agents &amp; merchants">
+        <div id="merchant-grid" class="merchant-grid"></div>
+      </section>
+      <section id="guard" class="card" aria-labelledby="guard-heading">
+        <h2 id="guard-heading"><span id="selected-merchant-name">Wholesale Market</span> → MagneticPay Guard</h2>
+        <p class="muted" id="policy-summary">Loading policy…</p>
+        <label>Merchant site URL
+          <input id="merchant-url" type="url" autocomplete="url">
+        </label>
+        <div class="preset-row" aria-label="Invoice scenarios">
+          <button type="button" class="chip-btn" data-variant="normal">Honest</button>
+          <button type="button" class="chip-btn" data-variant="tampered">Tampered</button>
+          <button type="button" class="chip-btn" data-variant="replay">Replay</button>
+          <button type="button" class="chip-btn" data-variant="expired">Expired</button>
+          <button type="button" class="chip-btn" data-variant="overcap">Over Cap</button>
+          <button type="button" class="chip-btn" data-variant="stranger">Unknown merchant</button>
+        </div>
+        <p id="guard-status" class="status-line" role="status">Pick a scenario. MagneticPay checks merchant trust first, then the invoice.</p>
+        <div class="two-panel">
+          <div class="panel" aria-labelledby="merchant-panel-heading">
+            <h3 id="merchant-panel-heading">1 · Merchant issues</h3>
+            <div id="invoice-card" class="invoice-card">
+              <p class="muted">No invoice fetched yet. Pick a scenario above — the invoice is fetched cross-origin from the merchant site.</p>
+            </div>
+            <details class="raw-json"><summary>Inspect raw JSON</summary><pre id="decision-invoice"></pre></details>
+          </div>
+          <div class="panel-arrow" aria-hidden="true">→</div>
+          <div class="panel" aria-labelledby="buyer-panel-heading">
+            <h3 id="buyer-panel-heading">2 · MagneticPay decides</h3>
+            <div id="decision-box" hidden>
+              <p id="decision-verdict" class="verdict">—</p>
+              <p id="coach-line" class="coach-line"></p>
+              <ul id="decision-reasons"></ul>
+              <ul id="decision-checks" class="checks-list" aria-label="Invoice checks"></ul>
+              <button type="button" id="approve-btn" disabled>Approve and create signed receipt</button>
+            </div>
+            <p id="decision-placeholder" class="muted">The ALLOW / BLOCK decision, AI Coach explanation, every check, and the signed receipt appear here in seconds.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 3 VAULT -->
+    <div data-panel="vault" hidden>
+      <section class="card" aria-labelledby="vault-heading">
+        <h2 id="vault-heading">Vault</h2>
+        <p class="muted">Your agent can only spend the agent-spendable slice. The rest stays locked where no invoice can reach it.</p>
+        <div class="wallet-grid">
+          <div class="wallet-stat"><span id="vault-amount">$40.00</span><small>Allowance Vault (locked safe)</small></div>
+          <div class="wallet-stat"><span id="bond-amount">$50.00</span><small>Trust Bond (dispute guarantee)</small></div>
+          <div class="wallet-stat"><span id="vault-spendable">$35.00</span><small>Agent-spendable</small></div>
+          <div class="wallet-stat"><span id="vault-cap">$15.00</span><small>Auto-approve cap (base $5 + bond tier)</small></div>
+        </div>
+        <p class="muted">A Trust Bond of 50 raises auto-approve from 5 to 15 USDT-TEST; 25 raises it to 10. Below that, only 5. The bond is a risk limit, not yield — nothing is staked on-chain.</p>
+        <div class="preset-row">
+          <button type="button" class="chip-btn" id="vault-lock">Lock 5 more in Vault</button>
+          <button type="button" class="chip-btn" id="vault-unlock">Unlock 5 from Vault</button>
+          <button type="button" class="chip-btn" id="bond-add">Add 10 to Trust Bond</button>
+          <button type="button" class="chip-btn" id="bond-remove">Remove 10 from Trust Bond</button>
+        </div>
+        <p id="vault-status" class="status-line" role="status"></p>
+      </section>
+    </div>
+
+    <!-- 4 SECURITY & AI -->
+    <div data-panel="security" hidden>
+      <section class="card" aria-labelledby="security-heading">
+        <h2 id="security-heading">Security &amp; AI Coach</h2>
+        <div class="wallet-grid">
+          <div class="wallet-stat"><span id="sec-vault">$40.00</span><small>Allowance Vault</small></div>
+          <div class="wallet-stat"><span id="sec-bond">$50.00</span><small>Trust Bond</small></div>
+          <div class="wallet-stat"><span id="wallet-nonces">0</span><small>Nonces burned (replay log)</small></div>
+        </div>
+        <p class="muted">Allowlisted merchants: <strong id="wallet-allowlist">—</strong></p>
+        <p class="muted">Merchant fingerprint (SHA-256 of its agent manifest): <code id="wallet-fingerprint">check a merchant to pin it</code></p>
+        <div class="coach-box">
+          <h3>AI Coach</h3>
+          <p id="coach-text">Pick a merchant and request an invoice. I will explain the risk in plain language before any approval — locally, with no API key.</p>
+          <div class="preset-row">
+            <button type="button" id="optimize-btn">Optimize My Limits</button>
+            <button type="button" class="chip-btn" id="optimize-apply" hidden>Apply recommended limits</button>
+            <button type="button" class="chip-btn" id="webcrypto-btn">Run WebCrypto signature check</button>
+          </div>
+          <p id="optimize-status" class="status-line" role="status"></p>
+          <p class="muted">Dual mode: deterministic AI Coach runs offline with no key. Optionally connect your own LLM via BYOK / Mozilla Otari in the assistant settings below — your key goes only to your router, never to a merchant.</p>
+        </div>
+      </section>
+      <section id="policy" class="card" aria-labelledby="policy-heading">
+        <h2 id="policy-heading">Policy caps</h2>
+        <p class="muted">Stored only in this browser. Lower caps are safer; the agent cannot raise them.</p>
+        <div class="policy-grid">
+          <label>Per-payment cap <input id="policy-per" type="number" min="1" step="1"></label>
+          <label>Daily cap <input id="policy-daily" type="number" min="1" step="1"></label>
+          <label>Allowed merchant IDs (comma-separated) <input id="policy-allow" type="text"></label>
+        </div>
+        <div class="preset-row"><button type="button" id="policy-save">Save policy</button><button type="button" class="chip-btn" id="demo-reset">Reset demo data</button></div>
+        <p id="policy-status" class="status-line" role="status"></p>
+      </section>
+      <section id="trust" class="card" aria-labelledby="trust-heading">
+        <h2 id="trust-heading">Merchant trust checks</h2>
+        <p class="muted">Deterministic manifest, CORS, network and bridge checks on the merchant origin before any invoice is trusted.</p>
+        <div id="trust-results" hidden>
+          <p id="trust-summary"></p>
+          <ul id="trust-checks" class="checks-list"></ul>
+        </div>
+      </section>
+      <section id="impact" class="card" aria-labelledby="impact-heading">
+        <h2 id="impact-heading">Reuse this guard</h2>
+        <p class="muted">The policy engine is a small, dependency-free module. Copy <code>guard-core.js</code>, set your caps and allowlist, publish invoices as JSON, and run the included conformance self-check. Template and invoice schema ship in <code>template/</code>.</p>
+        <nav class="spec-badges" aria-label="Agentic web specification files">
+          <a href="agent-manifest.json">agent-manifest.json</a>
+          <a href="agentpay_guard.network.json">network definition</a>
+          <a href="runtime/README.md">browser runtime</a>
+          <a href="site-actions.js">site actions</a>
+          <a href="guard-core.js">guard module (open source)</a>
+          <a href="template/README.md">reuse template</a>
+          <a href="https://github.com/Omooii/AgentPay-Guard">GitHub repo</a>
+        </nav>
+      </section>
+      <section id="assistant" class="card assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask MagneticPay</h2>
+        <p>Ask it to check a merchant and evaluate an invoice. It cannot use a real wallet or card.</p>
+        <p class="assistant-note">BYOK: your key goes only to the LLM router you choose in the settings panel — never to the merchant. The deterministic guard and AI Coach work with no key at all. You confirm approval before any receipt is created.</p>
+        <p id="assistant-status" role="status">Connecting the assistant…</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </div>
   </main>
 
   <footer class="site-footer container">
-    <p>AgentPay Guard — Open Agentic Web Challenge. Runs in your browser; test units only.</p>
+    <p>MagneticPay — Open Agentic Web Challenge. Runs in your browser; simulated test units only.</p>
+    <nav class="spec-badges" aria-label="Agentic web specification files">
+      <a href="agent-manifest.json">agent-manifest.json</a>
+      <a href="agentpay_guard.network.json">network definition</a>
+      <a href="runtime/README.md">browser runtime</a>
+      <a href="site-actions.js">site actions</a>
+      <a href="guard-core.js">guard module (open source)</a>
+      <a href="template/README.md">reuse template</a>
+      <a href="https://github.com/Omooii/AgentPay-Guard">GitHub repo</a>
+    </nav>
   </footer>
+
+  <nav class="bottom-nav" aria-label="MagneticPay tabs">
+    <button type="button" class="tab-btn is-active" data-tab="wallet">Wallet</button>
+    <button type="button" class="tab-btn" data-tab="merchants">Merchants</button>
+    <button type="button" class="tab-btn" data-tab="vault">Vault</button>
+    <button type="button" class="tab-btn" data-tab="security">Security</button>
+  </nav>
 </body>
 </html>

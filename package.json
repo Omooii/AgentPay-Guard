@@ -1,7 +1,7 @@
 {
-  "description": "AgentPay Guard + Trust Receipt: buyer guard and Toko/Grosir Market merchant, two open agentic websites. Test stablecoin only.",
+  "description": "MagneticPay open agentic wallet + four merchants (Wholesale Market, Mobile Top-Up, Travel eSIM, Hotel Stay). Simulated USDT-TEST only.",
   "license": "MIT",
-  "name": "agentpay-guard",
+  "name": "magneticpay",
   "private": true,
   "scripts": {
     "serve": "node tools/serve.mjs",
@@ -9,5 +9,5 @@
     "check": "node tools/conformance-selfcheck.mjs"
   },
   "type": "module",
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

@@ -1,2 +1,17 @@
-{ "currency": "USDT-TEST", "perPaymentCap": 25, "dailyCap": 60,
-  "allowedMerchants": ["your-merchant-id"], "maxInvoiceAgeMs": 900000, "clockSkewMs": 60000 }
+{
+  "currency": "USDT-TEST",
+  "perPaymentCap": 15,
+  "dailyCap": 35,
+  "allowedMerchants": [
+    "wholesale-market",
+    "mobile-topup",
+    "travel-esim",
+    "hotel-stay"
+  ],
+  "maxInvoiceAgeMs": 900000,
+  "clockSkewMs": 60000,
+  "simulatedBalance": 125,
+  "vaultLocked": 40,
+  "trustBond": 50,
+  "autoApproveCap": 5
+}

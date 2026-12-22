@@ -1,16 +1,24 @@
-// AgentPay Guard buyer page: AgentScope trust panel + invoice guard + receipts.
+// MagneticPay buyer page: wallet, merchants, vault, security + AI Coach.
 // App.page is the single source of truth for UI and agent actions.
-import { DEFAULT_POLICY, evaluateInvoice, buildReceipt, verifyReceipt, validatePolicy } from "./guard-core.js";
+import { DEFAULT_POLICY, evaluateInvoice, buildReceipt, verifyReceipt, validatePolicy, sha256Hex, canonicalJson, effectivePerPaymentCap, spendableBalance, coachExplain, optimizeLimits } from "./guard-core.js";
 
-const STORAGE_KEY = "agentpay_guard_v1";
+const MERCHANTS_UI = [
+  { id: "wholesale-market", name: "Wholesale Market", tagline: "DailyMart wholesale staples", risk: "Tampered", variant: "tampered" },
+  { id: "mobile-topup", name: "Mobile Top-Up", tagline: "Prepaid data and credit", risk: "Replay", variant: "replay" },
+  { id: "travel-esim", name: "Travel eSIM", tagline: "Regional travel data", risk: "Unknown merchant", variant: "stranger" },
+  { id: "hotel-stay", name: "Hotel Stay", tagline: "One-night stays, agent-booked", risk: "Over Cap", variant: "overcap" },
+];
+
+const STORAGE_KEY = "magneticpay_v1";
+const LEGACY_STORAGE_KEY = "agentpay_guard_v1";
 const DEFAULT_MERCHANT_URL = "https://toko-grosir-market-seven.vercel.app/";
 
 function loadState() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY) || "null");
     if (parsed && Array.isArray(parsed.receipts)) return parsed;
   } catch { /* fresh state */ }
-  return { receipts: [], seenNonces: [], spentToday: 0, spentDay: new Date().toDateString(), policy: null, audit: [] };
+  return { receipts: [], seenNonces: [], spentToday: 0, spentDay: new Date().toDateString(), policy: null, audit: [], topups: 0, deviceKey: null };
 }
 
 function normalizeBaseUrl(input) {
@@ -32,7 +40,11 @@ async function fetchJson(url) {
 class GuardPage {
   constructor() {
     this.state = loadState();
-    this.policy = validatePolicy(this.state.policy).length ? { ...DEFAULT_POLICY } : this.state.policy;
+    // Migrate pre-MagneticPay policies (no vault/bond) to the new defaults.
+    this.policy = (!this.state.policy || this.state.policy.vaultLocked === undefined || validatePolicy(this.state.policy).length)
+      ? { ...DEFAULT_POLICY } : this.state.policy;
+    this.selectedMerchant = "wholesale-market";
+    this.recommended = null;
     if (this.state.spentDay !== new Date().toDateString()) {
       this.state.spentToday = 0;
       this.state.spentDay = new Date().toDateString();
@@ -47,9 +59,34 @@ class GuardPage {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state)); } catch { /* ignore */ }
   }
 
+  walletBalance() {
+    const start = typeof this.policy.simulatedBalance === "number" ? this.policy.simulatedBalance : 125;
+    const spentAll = this.state.receipts.reduce((sum, r) => sum + (r.amount || 0), 0);
+    return Math.max(0, start + (this.state.topups || 0) - spentAll);
+  }
+  spendable() { return spendableBalance(this.effectivePolicy()); }
+
+  effectivePolicy() {
+    return { ...this.policy, simulatedBalance: this.walletBalance() };
+  }
+
   getState() {
     return {
       policy: this.policy,
+      policyWallet: {
+        brand: "MagneticPay",
+        simulatedBalance: this.walletBalance(),
+        allowanceVault: this.policy.vaultLocked || 0,
+        trustBond: this.policy.trustBond || 0,
+        agentSpendable: this.spendable(),
+        dailyAllowanceLeft: Math.max(0, this.policy.dailyCap - this.state.spentToday),
+        perPaymentCap: effectivePerPaymentCap(this.policy),
+        selectedMerchant: this.selectedMerchant,
+        allowedMerchants: this.policy.allowedMerchants,
+        burnedNonces: this.state.seenNonces.length,
+        audit: this.state.audit || [],
+        note: "Simulated MagneticPay wallet in this browser. No deposit, swap, connect-wallet, or real money.",
+      },
       merchantUrl: this.merchantUrl,
       spentToday: this.state.spentToday,
       receipts: this.state.receipts,
@@ -121,13 +158,14 @@ class GuardPage {
     const score = checks.filter((c) => c.status === "pass").length;
     const criticalOk = checks.filter((c) => ["manifest_cors", "network_index", "network_def"].includes(c.id))
       .every((c) => c.status === "pass");
-    this.lastTrust = { ok: true, url: baseUrl, brand: manifest?.brand || baseUrl, score, maxScore: checks.length, criticalOk, checks, checkedAt: new Date().toISOString() };
+    const fingerprint = manifest ? (await sha256Hex(canonicalJson(manifest))).slice(0, 32) : null;
+    this.lastTrust = { ok: true, url: baseUrl, brand: manifest?.brand || baseUrl, score, maxScore: checks.length, criticalOk, checks, fingerprint, checkedAt: new Date().toISOString() };
     this.renderTrust();
     return this.lastTrust;
   }
 
   /** Cross-site: fetch invoice JSON from merchant origin, then evaluate. */
-  async fetchAndEvaluate(rawUrl, variant = "normal") {
+  async fetchAndEvaluate(rawUrl, variant = "normal", merchantId = this.selectedMerchant) {
     const trust = await this.checkMerchantTrust(rawUrl);
     if (!trust.ok) return trust;
     let invoice;
@@ -135,7 +173,7 @@ class GuardPage {
       // Merchant publishes invoice.json?variant= via its page actions in the
       // agent flow; for the deterministic browser flow it serves the same
       // payload at invoice.json (static demo endpoint, CORS open).
-      invoice = await fetchJson(new URL(`invoice.json?variant=${encodeURIComponent(variant)}`, trust.url).href);
+      invoice = await fetchJson(new URL(`invoice.json?merchant=${encodeURIComponent(merchantId)}&variant=${encodeURIComponent(variant)}`, trust.url).href);
     } catch (err) {
       return { ok: false, reason: `Could not fetch invoice from merchant: ${err.message || err}`, trust };
     }
@@ -144,14 +182,22 @@ class GuardPage {
 
   evaluate(invoice, trust = this.lastTrust) {
     this.lastInvoice = invoice;
-    const evaluation = evaluateInvoice(invoice, this.policy, this.state.seenNonces, this.state.spentToday);
+    const evaluation = evaluateInvoice(invoice, this.effectivePolicy(), this.state.seenNonces, this.state.spentToday);
     if (trust && !trust.criticalOk) {
       evaluation.decision = "BLOCK";
       evaluation.reasons = ["Merchant trust checks failed (manifest/network).", ...evaluation.reasons];
       evaluation.checks = [{ id: "merchant_trust", status: "fail", detail: "Merchant manifest/network not trustworthy." }, ...evaluation.checks];
     }
     this.lastEvaluation = evaluation;
+    this.state.audit = [{
+      at: new Date().toISOString(), invoiceId: invoice?.id || null,
+      merchantId: invoice?.merchantId || null, amount: invoice?.amount ?? null,
+      currency: invoice?.currency || null, decision: evaluation.decision,
+      reasons: evaluation.reasons,
+    }, ...(this.state.audit || [])].slice(0, 20);
+    this.save();
     this.renderEvaluation();
+    this.renderWallet();
     return { ok: true, invoice, evaluation, trust };
   }
 
@@ -166,15 +212,47 @@ class GuardPage {
     const checked = this.checkApprove(args);
     if (!checked.ok) return checked;
     // Re-evaluate at approval time so replay/expiry cannot slip through.
-    const fresh = evaluateInvoice(this.lastInvoice, this.policy, this.state.seenNonces, this.state.spentToday);
+    const fresh = evaluateInvoice(this.lastInvoice, this.effectivePolicy(), this.state.seenNonces, this.state.spentToday);
     if (fresh.decision !== "ALLOW") { this.lastEvaluation = fresh; this.renderEvaluation(); return { ok: false, reason: fresh.reasons.join(" ") }; }
-    const receipt = await buildReceipt(this.lastInvoice, fresh, Date.now(), this.policy);
+    let receipt = await buildReceipt(this.lastInvoice, fresh, Date.now(), this.policy);
+    receipt = await this.signReceipt(receipt);
     this.state.seenNonces.push(this.lastInvoice.nonce);
     this.state.spentToday += this.lastInvoice.amount;
     this.state.receipts.unshift(receipt);
     this.save();
     this.renderReceipts();
+    this.renderWallet();
     return { ok: true, receipt, receiptValid: await verifyReceipt(receipt) };
+  }
+
+  /** WebCrypto ECDSA P-256 device key: signs receipt hashes locally. */
+  async deviceKeyPair() {
+    if (this.state.deviceKey?.privateJwk && this.state.deviceKey?.publicJwk) {
+      const privateKey = await crypto.subtle.importKey("jwk", this.state.deviceKey.privateJwk, { name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+      return { privateKey, publicJwk: this.state.deviceKey.publicJwk };
+    }
+    const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const privateJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+    const publicJwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+    this.state.deviceKey = { privateJwk, publicJwk };
+    this.save();
+    return { privateKey: pair.privateKey, publicJwk };
+  }
+  async signReceipt(receipt) {
+    try {
+      const { privateKey, publicJwk } = await this.deviceKeyPair();
+      const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, privateKey, new TextEncoder().encode(receipt.receiptHash));
+      const deviceSignature = btoa(String.fromCharCode(...new Uint8Array(sig)));
+      return { ...receipt, deviceSignature, devicePublicKey: publicJwk };
+    } catch { return receipt; }
+  }
+  async webCryptoCheck() {
+    const { privateKey, publicJwk } = await this.deviceKeyPair();
+    const message = this.lastInvoice ? await sha256Hex(canonicalJson(this.lastInvoice)) : "magneticpay-no-invoice-yet";
+    const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, privateKey, new TextEncoder().encode(message));
+    const publicKey = await crypto.subtle.importKey("jwk", publicJwk, { name: "ECDSA", namedCurve: "P-256" }, true, ["verify"]);
+    const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, publicKey, sig, new TextEncoder().encode(message));
+    return { ok, algorithm: "ECDSA P-256 / SHA-256 (WebCrypto)", signed: this.lastInvoice ? "last invoice hash" : "device check string" };
   }
 
   // ---- rendering (browser only; every method no-ops without its element) ----
@@ -185,6 +263,8 @@ class GuardPage {
     box.hidden = false;
     document.querySelector("#trust-summary").textContent =
       `${r.brand} — trust ${r.score}/${r.maxScore}${r.criticalOk ? "" : " (critical checks failed)"}`;
+    const fp = document.querySelector("#wallet-fingerprint");
+    if (fp && r.fingerprint) fp.textContent = r.fingerprint + "…";
     document.querySelector("#trust-checks").replaceChildren(...r.checks.map((c) => {
       const li = document.createElement("li");
       li.className = "check-item";
@@ -204,11 +284,17 @@ class GuardPage {
     if (!box || !this.lastEvaluation) return;
     const ev = this.lastEvaluation;
     box.hidden = false;
+    const ph = document.querySelector("#decision-placeholder");
+    if (ph) ph.hidden = true;
+    this.renderInvoiceCard();
     const verdict = document.querySelector("#decision-verdict");
     verdict.textContent = ev.decision;
     verdict.className = `verdict verdict-${ev.decision.toLowerCase()}`;
     document.querySelector("#decision-invoice").textContent =
       this.lastInvoice ? JSON.stringify(this.lastInvoice, null, 2) : "";
+    const coach = coachExplain(this.lastInvoice, ev, this.effectivePolicy());
+    const coachLine = document.querySelector("#coach-line"); if (coachLine) coachLine.textContent = `AI Coach: ${coach}`;
+    const coachText = document.querySelector("#coach-text"); if (coachText) coachText.textContent = coach;
     document.querySelector("#decision-reasons").replaceChildren(
       ...(ev.reasons.length ? ev.reasons : ["All checks passed. You may approve; approval creates the trust receipt."])
         .map((r) => { const li = document.createElement("li"); li.textContent = r; return li; }));
@@ -224,6 +310,65 @@ class GuardPage {
     }));
     const approveBtn = document.querySelector("#approve-btn");
     if (approveBtn) approveBtn.disabled = ev.decision !== "ALLOW";
+  }
+
+  renderInvoiceCard() {
+    const card = document.querySelector("#invoice-card");
+    if (!card) return;
+    const inv = this.lastInvoice;
+    if (!inv) return;
+    const ev = this.lastEvaluation;
+    card.replaceChildren();
+    const head = document.createElement("div"); head.className = "inv-head";
+    const who = document.createElement("strong"); who.textContent = inv.merchantName || inv.merchantId || "Unknown merchant";
+    const pill = document.createElement("span");
+    pill.className = `badge ${ev?.decision === "ALLOW" ? "badge-pass" : "badge-fail"}`;
+    pill.textContent = ev ? ev.decision : "unverified";
+    head.append(who, pill);
+    const total = document.createElement("div"); total.className = "inv-total";
+    total.textContent = `${inv.amount} ${inv.currency}`;
+    const items = document.createElement("ul");
+    for (const it of inv.items || []) {
+      const li = document.createElement("li");
+      const a = document.createElement("span"); a.textContent = `${it.name} × ${it.qty}`;
+      const b = document.createElement("span"); b.textContent = (it.qty * it.unitPrice).toFixed(2);
+      li.append(a, b); items.append(li);
+    }
+    const meta = document.createElement("p"); meta.className = "inv-meta";
+    meta.textContent = `Invoice ${inv.id} · nonce ${String(inv.nonce || "").slice(0, 24)}… · expires ${new Date(inv.expiresAt).toLocaleTimeString()}`;
+    card.append(head, total, items, meta);
+  }
+
+  renderWallet() {
+    const set = (sel, val) => { const el = document.querySelector(sel); if (el) el.textContent = String(val); };
+    set("#wallet-balance", this.walletBalance().toFixed(2));
+    set("#wallet-spendable", this.spendable());
+    set("#wallet-allowance", Math.max(0, this.policy.dailyCap - this.state.spentToday));
+    set("#wallet-percap", effectivePerPaymentCap(this.policy));
+    set("#vault-amount", `$${(this.policy.vaultLocked || 0).toFixed(2)}`);
+    set("#bond-amount", `$${(this.policy.trustBond || 0).toFixed(2)}`);
+    set("#sec-vault", `$${(this.policy.vaultLocked || 0).toFixed(2)}`);
+    set("#sec-bond", `$${(this.policy.trustBond || 0).toFixed(2)}`);
+    set("#vault-spendable", `$${this.spendable().toFixed(2)}`);
+    set("#vault-cap", `$${effectivePerPaymentCap(this.policy).toFixed(2)}`);
+    set("#wallet-nonces", this.state.seenNonces.length);
+    set("#wallet-allowlist", this.policy.allowedMerchants.join(", "));
+    const list = document.querySelector("#audit-list");
+    if (list && (this.state.audit || []).length) {
+      list.replaceChildren(...this.state.audit.slice(0, 8).map((a) => {
+        const li = document.createElement("li"); li.className = "check-item";
+        const left = document.createElement("div");
+        const strong = document.createElement("strong");
+        strong.textContent = `${a.decision} ${a.amount} ${a.currency || ""} · ${a.merchantId || "?"}`;
+        const pp = document.createElement("p"); pp.className = "muted";
+        pp.textContent = `${new Date(a.at).toLocaleString()}${a.reasons?.length ? " — " + a.reasons.join(" ") : " — all checks passed"}`;
+        left.append(strong, pp);
+        const badge = document.createElement("span");
+        badge.className = `badge ${a.decision === "ALLOW" ? "badge-pass" : "badge-fail"}`;
+        badge.textContent = a.decision;
+        li.append(left, badge); return li;
+      }));
+    }
   }
 
   renderReceipts() {
@@ -245,6 +390,41 @@ class GuardPage {
     if (spent) spent.textContent = String(this.state.spentToday);
   }
 
+  renderPolicySummary() {
+    const el = document.querySelector("#policy-summary");
+    if (el) el.textContent = `Allowlist: ${this.policy.allowedMerchants.join(", ")} · auto-approve cap ${effectivePerPaymentCap(this.policy)} (base ${this.policy.autoApproveCap ?? effectivePerPaymentCap(this.policy)} + Trust Bond) · daily cap ${this.policy.dailyCap} ${this.policy.currency} · test units only`;
+  }
+  showTab(name) {
+    document.querySelectorAll("[data-panel]").forEach((el) => { el.hidden = el.dataset.panel !== name; });
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === name));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  initTabs() {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => this.showTab(b.dataset.tab)));
+  }
+  renderMerchants(filter = "") {
+    const grid = document.querySelector("#merchant-grid");
+    if (!grid) return;
+    const q = filter.trim().toLowerCase();
+    grid.replaceChildren(...MERCHANTS_UI.filter((m) => !q || `${m.name} ${m.tagline}`.toLowerCase().includes(q)).map((m) => {
+      const card = document.createElement("article");
+      card.className = `merchant-card${m.id === this.selectedMerchant ? " is-selected" : ""}`;
+      const h = document.createElement("h3"); h.textContent = m.name;
+      const tag = document.createElement("p"); tag.className = "muted"; tag.textContent = m.tagline;
+      const risk = document.createElement("span"); risk.className = "badge badge-warn"; risk.textContent = m.risk;
+      const btn = document.createElement("button"); btn.type = "button";
+      btn.textContent = m.id === this.selectedMerchant ? "Selected — verify below" : `Verify with Buyer Agent`;
+      btn.addEventListener("click", () => {
+        this.selectedMerchant = m.id;
+        document.querySelector("#selected-merchant-name").textContent = m.name;
+        this.renderMerchants(filter);
+        document.querySelector("#guard")?.scrollIntoView({ behavior: "smooth" });
+      });
+      card.append(h, tag, risk, btn);
+      return card;
+    }));
+  }
+
   init() {
     const input = document.querySelector("#merchant-url");
     if (input) {
@@ -252,14 +432,13 @@ class GuardPage {
       this.merchantUrl = fromQuery || DEFAULT_MERCHANT_URL;
       input.value = this.merchantUrl;
     }
-    document.querySelector("#policy-summary").textContent =
-      `Allowlist: ${this.policy.allowedMerchants.join(", ")} · per-payment cap ${this.policy.perPaymentCap} · daily cap ${this.policy.dailyCap} ${this.policy.currency} · test units only`;
+    this.renderPolicySummary();
     document.querySelectorAll("[data-variant]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const status = document.querySelector("#guard-status");
         status.textContent = `Checking merchant trust, then fetching ${btn.dataset.variant} invoice…`;
         document.querySelectorAll("[data-variant]").forEach((b) => { b.disabled = true; });
-        const res = await this.fetchAndEvaluate(input?.value, btn.dataset.variant);
+        const res = await this.fetchAndEvaluate(input?.value, btn.dataset.variant, this.selectedMerchant);
         status.textContent = res.ok
           ? `${res.evaluation.decision}: ${res.evaluation.reasons.join(" ") || "all checks passed."}`
           : res.reason;
@@ -275,6 +454,49 @@ class GuardPage {
     const per = document.querySelector("#policy-per"), daily = document.querySelector("#policy-daily"), allow = document.querySelector("#policy-allow");
     const fillPolicy = () => { if (per) per.value = this.policy.perPaymentCap; if (daily) daily.value = this.policy.dailyCap; if (allow) allow.value = this.policy.allowedMerchants.join(", "); };
     fillPolicy();
+    this.initTabs();
+    this.renderMerchants();
+    document.querySelector("#merchant-search")?.addEventListener("input", (e) => this.renderMerchants(e.target.value));
+    document.querySelector("#receive-btn")?.addEventListener("click", () => {
+      this.state.topups = (this.state.topups || 0) + 25; this.save(); this.renderWallet();
+      document.querySelector("#wallet-action-status").textContent = "Received 25 USDT-TEST (simulated top-up). Agent-spendable rose; Vault and Trust Bond unchanged.";
+    });
+    document.querySelector("#send-btn")?.addEventListener("click", () => {
+      this.showTab("merchants");
+      document.querySelector("#guard-status").textContent = "Agent checkout: pick a merchant, then Honest — or an attack variant to watch MagneticPay block it.";
+    });
+    const vaultMove = (field, delta, label) => {
+      const next = { ...this.policy, [field]: Math.max(0, (this.policy[field] || 0) + delta) };
+      const errors = validatePolicy({ ...next, simulatedBalance: this.walletBalance() });
+      const st = document.querySelector("#vault-status");
+      if (errors.length) { st.textContent = `Not applied: ${errors.join("; ")}`; return; }
+      this.policy = next; this.state.policy = next; this.save(); this.renderWallet(); this.renderPolicySummary();
+      st.textContent = `${label}: ${next[field]} USDT-TEST. Auto-approve cap now ${effectivePerPaymentCap(next)}, agent-spendable ${this.spendable()}.`;
+    };
+    document.querySelector("#vault-lock")?.addEventListener("click", () => vaultMove("vaultLocked", 5, "Allowance Vault"));
+    document.querySelector("#vault-unlock")?.addEventListener("click", () => vaultMove("vaultLocked", -5, "Allowance Vault"));
+    document.querySelector("#bond-add")?.addEventListener("click", () => vaultMove("trustBond", 10, "Trust Bond"));
+    document.querySelector("#bond-remove")?.addEventListener("click", () => vaultMove("trustBond", -10, "Trust Bond"));
+    document.querySelector("#optimize-btn")?.addEventListener("click", () => {
+      const { recommended, reason } = optimizeLimits(this.policy, this.state.receipts, this.state.audit || []);
+      this.recommended = recommended;
+      document.querySelector("#coach-text").textContent = reason;
+      document.querySelector("#optimize-status").textContent =
+        `Recommended: per-payment ${recommended.perPaymentCap}, daily ${recommended.dailyCap}, Vault ${recommended.vaultLocked}, Trust Bond ${recommended.trustBond}.`;
+      document.querySelector("#optimize-apply").hidden = false;
+    });
+    document.querySelector("#optimize-apply")?.addEventListener("click", () => {
+      if (!this.recommended) return;
+      if (!window.confirm("Apply the AI Coach recommended limits? Only you can raise limits.")) return;
+      this.policy = { ...this.policy, ...this.recommended };
+      this.state.policy = this.policy; this.save(); fillPolicy(); this.renderWallet(); this.renderPolicySummary();
+      document.querySelector("#optimize-status").textContent = "Recommended limits applied by you.";
+    });
+    document.querySelector("#webcrypto-btn")?.addEventListener("click", async () => {
+      const res = await this.webCryptoCheck();
+      document.querySelector("#optimize-status").textContent =
+        `WebCrypto signature check ${res.ok ? "PASS" : "FAIL"}: ${res.algorithm}, signed ${res.signed} with this device key.`;
+    });
     document.querySelector("#policy-save")?.addEventListener("click", () => {
       const next = { ...this.policy, perPaymentCap: Number(per.value), dailyCap: Number(daily.value),
         allowedMerchants: allow.value.split(",").map((x) => x.trim()).filter(Boolean) };
@@ -282,14 +504,13 @@ class GuardPage {
       const st = document.querySelector("#policy-status");
       if (errors.length) { st.textContent = `Policy not saved: ${errors.join("; ")}`; return; }
       this.policy = next; this.state.policy = next; this.save();
-      document.querySelector("#policy-summary").textContent =
-        `Allowlist: ${next.allowedMerchants.join(", ")} · per-payment cap ${next.perPaymentCap} · daily cap ${next.dailyCap} ${next.currency} · test units only`;
-      st.textContent = "Policy saved in this browser.";
+      this.renderPolicySummary();
+      st.textContent = "Policy saved in this browser."; this.renderWallet();
     });
     document.querySelector("#demo-reset")?.addEventListener("click", () => {
       if (!window.confirm("Reset demo receipts, nonces and spent total?")) return;
-      this.state = { receipts: [], seenNonces: [], spentToday: 0, spentDay: new Date().toDateString(), policy: this.policy, audit: [] };
-      this.save(); this.renderReceipts();
+      this.state = { receipts: [], seenNonces: [], spentToday: 0, spentDay: new Date().toDateString(), policy: this.policy, audit: [], topups: 0, deviceKey: this.state.deviceKey || null };
+      this.save(); this.renderReceipts(); this.renderWallet();
       document.querySelector("#policy-status").textContent = "Demo data reset.";
     });
     document.querySelector("#receipt-export")?.addEventListener("click", async () => {
@@ -306,6 +527,38 @@ class GuardPage {
       } catch { st.textContent = "Paste a receipt JSON first."; }
     });
     this.renderReceipts();
+    this.renderWallet();
+    const params = new URLSearchParams(window.location.search);
+    const variant = params.get("variant");
+    const merchantParam = params.get("merchantId");
+    if (merchantParam && MERCHANTS_UI.some((m) => m.id === merchantParam)) {
+      this.selectedMerchant = merchantParam;
+      document.querySelector("#selected-merchant-name").textContent =
+        MERCHANTS_UI.find((m) => m.id === merchantParam).name;
+      this.renderMerchants();
+    }
+    if (params.get("autocheck") === "1" || window.location.hash.startsWith("#invoice=")) this.showTab("merchants");
+    const status = document.querySelector("#guard-status");
+    if (window.location.hash.startsWith("#invoice=")) {
+      // Cart invoice handed over from the merchant page: still verify
+      // merchant trust cross-origin first, then evaluate deny-by-default.
+      try {
+        const encoded = window.location.hash.slice("#invoice=".length);
+        const invoice = JSON.parse(decodeURIComponent(escape(atob(encoded.replace(/-/g, "+").replace(/_/g, "/")))));
+        status.textContent = "Invoice received from merchant. Checking merchant trust, then the invoice…";
+        this.checkMerchantTrust(input?.value).then((trust) => {
+          const res = this.evaluate(invoice, trust);
+          status.textContent = `${res.evaluation.decision}: ${res.evaluation.reasons.join(" ") || "all checks passed."}`;
+        });
+      } catch { status.textContent = "Handed-over invoice could not be read; pick a scenario instead."; }
+    } else if (params.get("autocheck") === "1" && variant) {
+      status.textContent = `Checking merchant trust, then fetching ${variant} invoice…`;
+      this.fetchAndEvaluate(input?.value, variant, this.selectedMerchant).then((res) => {
+        status.textContent = res.ok
+          ? `${res.evaluation.decision}: ${res.evaluation.reasons.join(" ") || "all checks passed."}`
+          : res.reason;
+      });
+    }
   }
 }
 

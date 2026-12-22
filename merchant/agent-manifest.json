@@ -1,19 +1,19 @@
 {
-  "brand": "Toko/Grosir Market",
+  "brand": "MagneticPay Merchants",
   "networks": [
     {
       "name": "toko_grosir_market",
       "front_man": "toko_grosir_market_assistant",
       "hocon": "./toko_grosir_market.network.json",
-      "description": "Demo merchant that issues agent-readable invoices (test stablecoin) so buyer agents can verify amount, items, expiry and nonce before paying.",
+      "description": "Four MagneticPay merchants \u2014 Wholesale Market, Mobile Top-Up, Travel eSIM and Hotel Stay \u2014 issuing agent-readable invoices (simulated USDT-TEST) so buyer agents can verify amount, items, expiry and nonce before paying.",
       "tags": [
         "agentified-website",
         "commerce",
         "payments-guard"
       ],
       "sample_queries": [
-        "What is in the wholesale catalog?",
-        "Issue an honest invoice for a wholesale restock.",
+        "What merchants and catalogs are available?",
+        "Issue an honest Hotel Stay invoice.",
         "Show an attack invoice a buyer guard should block."
       ]
     }
@@ -29,7 +29,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Merchant shares read-only invoice actions only with the deployed AgentPay Guard buyer origin; it never receives buyer keys or payment credentials."
+    "note": "Merchant shares read-only invoice actions only with the deployed MagneticPay buyer origin; it never receives buyer keys or payment credentials."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
@@ -39,7 +39,7 @@
     "reason": "Static bundle; a public MCP facade requires an application host."
   },
   "theme": {
-    "primary": "#b45309"
+    "primary": "#0891b2"
   },
   "linking": {
     "protocol": "nsdeploy-link/v1",

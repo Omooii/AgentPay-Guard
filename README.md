@@ -1,63 +1,71 @@
-# AgentPay Guard + Trust Receipt
+# MagneticPay — Open Agentic Wallet
 
-**No receipt, no payment.** Two open agentic websites for the Cognizant
-Open Agentic Web Challenge (deadline 11 Jan 2027 23:00 WIB):
+**No receipt, no payment.** An open agentic wallet for the Cognizant Open
+Agentic Web Challenge (deadline 11 Jan 2027 23:00 WIB), plus four merchants
+on a second agentic website. Simulated `USDT-TEST` only — no real money,
+no connect-wallet, no deposit, no swap, no card.
 
-- **Buyer — AgentPay Guard** (this folder): before an agent pays, it runs
-  AgentScope trust checks on the merchant origin (manifest/CORS/network/
-  bridge), fetches the invoice cross-origin, and evaluates it against the
-  buyer's allowlist, per-payment cap, daily cap, expiry, freshness,
-  amount-vs-items and nonce-replay rules. Attacks are **BLOCK**ed with exact
-  reasons. Approval (visitor-confirmed, irreversible action) creates a
-  SHA-256 **trust receipt** that anyone can re-verify.
-- **Merchant — Toko/Grosir Market** (`merchant/`): a demo wholesale market (toko grosir) issuing
-  agent-readable invoices at `invoice.json?variant=…`, plus labelled attack
-  variants (tampered amount, replay nonce, expired, over-cap, unknown
-  merchant) so the guard's blocking is demonstrable, not claimed.
+## MagneticPay (buyer, this folder) — 4 tabs
 
-Test stablecoin units only (`USDT-TEST`). No real money, wallet, card, or
-API key is ever used. The LLM is the visitor's own (BYOK/Otari panel from
-the browser runtime); deterministic guard logic runs without any key.
+- **Wallet** — $125.00 simulated balance, Receive (test top-up) / Send
+  (agent checkout), Live Security Feed of every ALLOW/BLOCK, signed receipts.
+- **Merchants** — Wholesale Market, Mobile Top-Up, Travel eSIM, Hotel Stay.
+  Each publishes its own catalog and `invoice.json?merchant=…` on the
+  merchant origin. Honest vs attack variants (Tampered, Replay, Expired,
+  Over Cap, Unknown merchant) are fetched cross-origin and decided in a
+  two-panel Merchant → MagneticPay view; raw JSON hides behind a toggle.
+- **Vault** — Allowance Vault ($40 locked safe) + Trust Bond ($50 dispute
+  guarantee) leave $35 agent-spendable. Base auto-approve cap is $5; a $50
+  Trust Bond raises it to $15 ($25 → $10). The bond is a risk limit, not
+  on-chain stake or yield.
+- **Security & AI** — policy caps, allowlist, nonce/replay log, merchant
+  manifest SHA-256 fingerprint, WebCrypto ECDSA P-256 device signing of
+  receipts, and the **AI Coach**: deterministic plain-language risk
+  explanations and "Optimize My Limits" with no API key, plus optional
+  BYOK / Mozilla Otari for a live LLM (key goes only to your router).
+
+Before approval, MagneticPay runs trust checks on the merchant origin
+(manifest/CORS/network/bridge), then evaluates the invoice: allowlist,
+currency, amount-vs-items, auto-approve cap, daily cap, balance,
+agent-spendable, expiry, freshness, nonce replay. Deny by default.
+Approval is visitor-confirmed and irreversible; it creates a SHA-256
+trust receipt, device-signed via WebCrypto, that anyone can re-verify.
+
+## Merchants (`merchant/`)
+
+Wholesale Market (tampered-amount risk), Mobile Top-Up (replay),
+Travel eSIM (unknown-merchant phishing), Hotel Stay (over-cap/expired).
+Catalogs at `invoice.json?catalog=<id>`, invoices at
+`invoice.json?merchant=<id>&variant=<variant>`.
 
 ## Run locally (two origins, cross-site)
 
 ```bash
-npm test            # 11 tests: policy, attacks, caps, receipt, template, alignment
-npm run check       # conformance self-check, 28 checks (official checker still required)
-npm run serve       # buyer http://127.0.0.1:8081/  merchant http://127.0.0.1:8082/
+npm test            # 15 tests: policy, 4 merchants, attacks, vault/bond, coach, receipt
+npm run check       # conformance self-check (official checker still required on public URLs)
+npm run serve       # buyer http://127.0.0.1:8081/  merchants http://127.0.0.1:8082/
 ```
-
-Open the buyer, pick a scenario. Honest invoice → ALLOW → approve →
-receipt. Every attack variant → BLOCK with reasons.
 
 ## Deploy (free)
 
-Two separate static projects so cross-site is real, not same-origin theatre:
-
-- Merchant: root directory `merchant/` (Vercel: `api/invoice.js` serves
-  `invoice.json`; `vercel.json` rewrites + CORS). Cloudflare Pages needs an
-  equivalent Pages Function for the invoice endpoint.
-- Buyer: root directory `.` excluding `merchant/`, `tests/`, `tools/`,
-  `evidence/`. After the merchant URL exists, set it as the buyer default
-  merchant, add the merchant origin to `allowed_peers`, and reference the
-  merchant network in the buyer agent's tools for agent-to-agent calls.
+Two static projects so cross-site is real: buyer root `.`, merchants root
+`merchant/` (Vercel `api/invoice.js` serves `invoice.json` with CORS).
+Live URLs and conformance status: `DEPLOYMENT-STATUS.md`. Network IDs
+(`agentpay_guard`, `toko_grosir_market`) are kept from the pre-rebrand
+build for conformance stability; the product brand is MagneticPay.
 
 ## Layout
 
-- `guard-core.js` — pure policy + receipt logic (browser and Node).
-- `script.js` / `site-actions.js` — buyer page + agent actions
+- `guard-core.js` — pure policy, vault/bond, AI Coach, receipt logic.
+- `script.js` / `site-actions.js` — wallet UI + agent actions
   (`get_guard_state`, `check_merchant_trust`, `fetch_and_evaluate_invoice`,
-  `approve_payment` irreversible). Bridge shares read-only actions only;
-  approval is never shared cross-site.
-- `merchant/invoice.js` — invoice issuer + attack variants.
-- `runtime/` — browser agent runtime from the AgentScope foundation
-  (provenance to confirm before submission; see SPIKE-2026-12-22.md).
-- `tests/check.mjs` — deterministic test suite.
-- `template/` — reusable invoice-guard template (policy example, invoice schema).
-- `JUDGE-CRITERIA.md` — criteria map, evidence, gaps, readiness.
+  `verify_receipt`, `approve_payment` irreversible).
+- `merchant/invoice.js` — four merchants, catalogs, attack variants.
+- `template/` — reusable invoice-guard template for other agentic sites.
+- `JUDGE-CRITERIA.md` — criteria map, evidence, gaps.
 
 ## Honest limits
 
-Settlement is simulated and labelled. The receipt proves the decision and
-its checks, not a blockchain payment. Official conformance checker still
-must PASS on the public URLs before submission.
+Settlement is simulated and labelled. The receipt proves the decision,
+its checks and the device signature — not a blockchain payment. Official
+conformance must PASS on the public URLs after every deploy.

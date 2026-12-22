@@ -4,7 +4,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
-import { issueInvoice, VARIANTS } from "../merchant/invoice.js";
+import { issueInvoice, VARIANTS, MERCHANT_IDS, getMerchant } from "../merchant/invoice.js";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".md": "text/markdown", ".txt": "text/plain" };
@@ -18,9 +18,14 @@ function makeServer(dir, isMerchant) {
     res.setHeader("Cache-Control", "no-store");
     if (req.method === "OPTIONS") return res.writeHead(204).end();
     if (isMerchant && url.pathname === "/invoice.json") {
-      const variant = VARIANTS.includes(url.searchParams.get("variant")) ? url.searchParams.get("variant") : "normal";
       res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify(issueInvoice(variant)));
+      if (url.searchParams.get("catalog")) {
+        const m = getMerchant(url.searchParams.get("catalog"));
+        return res.end(JSON.stringify({ merchantId: m.merchantId, merchantName: m.merchantName, currency: m.currency, catalog: m.menu }));
+      }
+      const variant = VARIANTS.includes(url.searchParams.get("variant")) ? url.searchParams.get("variant") : "normal";
+      const merchant = MERCHANT_IDS.includes(url.searchParams.get("merchant")) ? url.searchParams.get("merchant") : "wholesale-market";
+      return res.end(JSON.stringify(issueInvoice(variant, Date.now(), merchant)));
     }
     let path = decodeURIComponent(url.pathname);
     if (path.endsWith("/")) path += "index.html";

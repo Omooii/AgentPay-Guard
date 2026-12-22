@@ -17,7 +17,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "I am Toko/Grosir Market. Ask for the catalog or an invoice; buyer agents verify it before paying.";
+  static GREETING = "I am MagneticPay Merchants: Wholesale Market, Mobile Top-Up, Travel eSIM and Hotel Stay. Ask for a catalog or an invoice; buyer agents verify it before paying.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after

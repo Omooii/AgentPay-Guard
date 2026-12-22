@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { evaluateInvoice, buildReceipt, verifyReceipt, validatePolicy, DEFAULT_POLICY } from "../guard-core.js";
-import { issueInvoice } from "../merchant/invoice.js";
+import { evaluateInvoice, buildReceipt, verifyReceipt, validatePolicy, DEFAULT_POLICY, effectivePerPaymentCap, spendableBalance, coachExplain, optimizeLimits } from "../guard-core.js";
+import { issueInvoice, MERCHANTS } from "../merchant/invoice.js";
 
 const root = new URL("..", import.meta.url).pathname;
 const NOW = 1_800_000_000_000;
@@ -72,11 +72,11 @@ test("every attack variant BLOCKs with a reason", () => {
 
 test("caps: boundary and daily accumulation", () => {
   const inv = issueInvoice("normal", NOW); // 9
-  assert.equal(evaluateInvoice(inv, DEFAULT_POLICY, [], 51, NOW).decision, "ALLOW"); // 51+9=60
-  assert.equal(evaluateInvoice(inv, DEFAULT_POLICY, [], 51.01, NOW).decision, "BLOCK");
-  const atCap = { ...inv, amount: 25, items: [{ name: "x", qty: 1, unitPrice: 25 }] };
+  assert.equal(evaluateInvoice(inv, DEFAULT_POLICY, [], 26, NOW).decision, "ALLOW"); // 26+9=35 daily
+  assert.equal(evaluateInvoice(inv, DEFAULT_POLICY, [], 26.01, NOW).decision, "BLOCK");
+  const atCap = { ...inv, amount: 15, items: [{ name: "x", qty: 1, unitPrice: 15 }] };
   assert.equal(evaluateInvoice(atCap, DEFAULT_POLICY, [], 0, NOW).decision, "ALLOW");
-  const overCap = { ...atCap, amount: 25.01, items: [{ name: "x", qty: 1, unitPrice: 25.01 }] };
+  const overCap = { ...atCap, amount: 15.01, items: [{ name: "x", qty: 1, unitPrice: 15.01 }] };
   assert.equal(evaluateInvoice(overCap, DEFAULT_POLICY, [], 0, NOW).decision, "BLOCK");
 });
 
@@ -117,7 +117,7 @@ test("policy validation + receipt binds invoice and policy", async () => {
   const inv = issueInvoice("normal", NOW);
   const receipt = await buildReceipt(inv, evaluateInvoice(inv, DEFAULT_POLICY, [], 0, NOW), NOW, DEFAULT_POLICY);
   assert.match(receipt.invoiceHash, /^[0-9a-f]{64}$/);
-  assert.equal(receipt.policy.perPaymentCap, 25);
+  assert.equal(receipt.policy.perPaymentCap, 15);
   assert.equal(await verifyReceipt({ ...receipt, policy: { ...receipt.policy, perPaymentCap: 9999 } }), false);
 });
 
@@ -126,4 +126,59 @@ test("reusable template + self-check present and valid JSON", () => {
     assert.ok(existsSync(root + f), f);
   assert.deepEqual(validatePolicy(JSON.parse(readFileSync(root + "template/policy.example.json", "utf8"))), []);
   JSON.parse(readFileSync(root + "template/invoice.schema.json", "utf8"));
+});
+
+test("policy wallet balance blocks overspend; catalog is English", async () => {
+  const { MERCHANT } = await import("../merchant/invoice.js");
+  assert.deepEqual(MERCHANT.menu.map((m) => m.name),
+    ["Cooking oil 1 L", "Granulated sugar 1 kg", "Coffee sachet pack"]);
+  const inv = issueInvoice("normal", NOW); // 9
+  const broke = evaluateInvoice(inv, { ...DEFAULT_POLICY, simulatedBalance: 5, vaultLocked: 0, trustBond: 0 }, [], 0, NOW);
+  assert.equal(broke.decision, "BLOCK");
+  assert.match(broke.reasons.join(" "), /MagneticPay balance/);
+  assert.equal(evaluateInvoice(inv, { ...DEFAULT_POLICY, simulatedBalance: 99, vaultLocked: 40, trustBond: 50 }, [], 0, NOW).decision, "ALLOW"); // spendable 9
+  assert.ok(validatePolicy({ ...DEFAULT_POLICY, simulatedBalance: -1 }).length);
+});
+
+test("MagneticPay: 4 merchants, signature attacks block, honest allows", () => {
+  assert.deepEqual(MERCHANTS.map((m) => m.merchantName),
+    ["Wholesale Market", "Mobile Top-Up", "Travel eSIM", "Hotel Stay"]);
+  for (const m of MERCHANTS) {
+    const honest = issueInvoice("normal", NOW, m.merchantId);
+    assert.equal(evaluateInvoice(honest, DEFAULT_POLICY, [], 0, NOW).decision, "ALLOW", m.merchantId);
+    const attack = issueInvoice(m.signatureVariant, NOW, m.merchantId);
+    const seen = m.signatureVariant === "replay" ? [attack.nonce] : [];
+    assert.equal(evaluateInvoice(attack, DEFAULT_POLICY, seen, 0, NOW).decision, "BLOCK", `${m.merchantId}/${m.signatureVariant}`);
+    assert.ok(m.menu.length >= 3 && m.menu.every((x) => /^[A-Za-z0-9 ,.\-]+$/.test(x.name)), m.merchantId);
+  }
+  const hotel = issueInvoice("overcap", NOW, "hotel-stay"); // 42
+  const ev = evaluateInvoice(hotel, DEFAULT_POLICY, [], 0, NOW);
+  assert.match(ev.reasons.join(" "), /auto-approve cap 15/);
+  assert.match(coachExplain(hotel, ev, DEFAULT_POLICY), /Hotel Stay invoice is 42 USDT-TEST — BLOCKED/);
+});
+
+test("MagneticPay vault/bond: spendable, bond tiers, coach, optimize", () => {
+  assert.equal(spendableBalance(DEFAULT_POLICY), 35); // 125 - 40 - 50
+  assert.equal(effectivePerPaymentCap(DEFAULT_POLICY), 15); // base 5 + bond 50 tier
+  assert.equal(effectivePerPaymentCap({ ...DEFAULT_POLICY, trustBond: 25 }), 10);
+  assert.equal(effectivePerPaymentCap({ ...DEFAULT_POLICY, trustBond: 0 }), 5);
+  const hotel = issueInvoice("normal", NOW, "hotel-stay"); // 12
+  assert.equal(evaluateInvoice(hotel, { ...DEFAULT_POLICY, trustBond: 0 }, [], 0, NOW).decision, "BLOCK");
+  assert.match(coachExplain(hotel, evaluateInvoice(hotel, DEFAULT_POLICY, [], 0, NOW), DEFAULT_POLICY), /Safe to approve/);
+  const { recommended, reason } = optimizeLimits(DEFAULT_POLICY, [{ amount: 12 }], [{ decision: "BLOCK" }]);
+  assert.deepEqual(recommended, { perPaymentCap: 12, dailyCap: 35, vaultLocked: 40, trustBond: 50, autoApproveCap: 5 });
+  assert.match(reason, /agent cannot raise/);
+  assert.ok(validatePolicy({ ...DEFAULT_POLICY, vaultLocked: 100, trustBond: 50 }).length);
+});
+
+test("MagneticPay UI: 4 tabs, English labels, spec badges", () => {
+  const html = readFileSync(root + "index.html", "utf8");
+  for (const label of ["MagneticPay", "Wallet", "Merchants", "Vault", "Security &amp; AI",
+    "Allowance Vault", "Trust Bond", "AI Coach", "Optimize My Limits", "Live Security Feed",
+    "agent-manifest.json", "guard-core.js", "Inspect raw JSON"])
+    assert.ok(html.includes(label), label);
+  assert.ok(!/Toko|Grosir|Minyak|Warung/.test(html), "no Indonesian UI labels");
+  const merchantHtml = readFileSync(root + "merchant/index.html", "utf8");
+  assert.ok(merchantHtml.includes("MagneticPay Merchants"));
+  assert.ok(!/Toko|Grosir/.test(merchantHtml));
 });
