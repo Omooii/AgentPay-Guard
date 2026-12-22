@@ -394,10 +394,27 @@ class GuardPage {
     const el = document.querySelector("#policy-summary");
     if (el) el.textContent = `Allowlist: ${this.policy.allowedMerchants.join(", ")} · auto-approve cap ${effectivePerPaymentCap(this.policy)} (base ${this.policy.autoApproveCap ?? effectivePerPaymentCap(this.policy)} + Trust Bond) · daily cap ${this.policy.dailyCap} ${this.policy.currency} · test units only`;
   }
-  showTab(name) {
+  showTab(name, scroll = true) {
     document.querySelectorAll("[data-panel]").forEach((el) => { el.hidden = el.dataset.panel !== name; });
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === name));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (scroll) window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  /** One-tap demo / scenario: fetch cross-origin, evaluate, show verdict. */
+  async runVariant(variant, merchantId = this.selectedMerchant) {
+    const input = document.querySelector("#merchant-url");
+    const status = document.querySelector("#guard-status");
+    if (status) status.textContent = `Checking merchant trust, then fetching ${variant} invoice…`;
+    const buttons = document.querySelectorAll("[data-variant], [data-demo-variant]");
+    buttons.forEach((b) => { b.disabled = true; });
+    try {
+      const res = await this.fetchAndEvaluate(input?.value, variant, merchantId);
+      if (status) status.textContent = res.ok
+        ? `${res.evaluation.decision}: ${res.evaluation.reasons.join(" ") || "all checks passed."}`
+        : res.reason;
+      return res;
+    } finally {
+      buttons.forEach((b) => { b.disabled = false; });
+    }
   }
   initTabs() {
     document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => this.showTab(b.dataset.tab)));
@@ -434,15 +451,19 @@ class GuardPage {
     }
     this.renderPolicySummary();
     document.querySelectorAll("[data-variant]").forEach((btn) => {
+      btn.addEventListener("click", () => this.runVariant(btn.dataset.variant));
+    });
+    // First-screen one-tap demo: Hotel Stay over-cap / honest, no settings.
+    document.querySelectorAll("[data-demo-variant]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        const status = document.querySelector("#guard-status");
-        status.textContent = `Checking merchant trust, then fetching ${btn.dataset.variant} invoice…`;
-        document.querySelectorAll("[data-variant]").forEach((b) => { b.disabled = true; });
-        const res = await this.fetchAndEvaluate(input?.value, btn.dataset.variant, this.selectedMerchant);
-        status.textContent = res.ok
-          ? `${res.evaluation.decision}: ${res.evaluation.reasons.join(" ") || "all checks passed."}`
-          : res.reason;
-        document.querySelectorAll("[data-variant]").forEach((b) => { b.disabled = false; });
+        this.selectedMerchant = "hotel-stay";
+        const name = document.querySelector("#selected-merchant-name");
+        if (name) name.textContent = "Hotel Stay";
+        this.renderMerchants();
+        this.showTab("merchants", false);
+        document.querySelector("#guard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        await this.runVariant(btn.dataset.demoVariant, "hotel-stay");
+        document.querySelector("#decision-box")?.scrollIntoView({ behavior: "smooth", block: "center" });
       });
     });
     document.querySelector("#approve-btn")?.addEventListener("click", async () => {

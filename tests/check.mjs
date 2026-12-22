@@ -199,3 +199,18 @@ test("optional assistant: deterministic default, no red key error, settings coll
     assert.match(css, /\.ns-llmbadge\.optional\{background:#dcfce7/);
   }
 });
+
+test("easy reach: first-screen one-tap Hotel demo, big thumb targets", () => {
+  const html = readFileSync(root + "index.html", "utf8");
+  const script = readFileSync(root + "script.js", "utf8");
+  const css = readFileSync(root + "styles.css", "utf8");
+  // Demo buttons sit in the hero (first screen), before the wallet panel.
+  assert.ok(html.indexOf("quick-demo") < html.indexOf('data-panel="wallet"'));
+  assert.match(html, /data-demo-variant="overcap"[\s\S]*?watch BLOCK/);
+  assert.match(html, /data-demo-variant="normal"[\s\S]*?watch ALLOW/);
+  assert.match(html, /No API key, no settings/);
+  assert.match(script, /runVariant\(btn\.dataset\.demoVariant, "hotel-stay"\)/);
+  assert.match(css, /\.demo-btn\{[^}]*min-height:68px/);
+  assert.match(css, /\.chip-btn\{min-height:52px/);
+  assert.match(css, /\.bottom-nav \.tab-btn\{min-height:52px/);
+});
