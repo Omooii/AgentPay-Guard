@@ -36,7 +36,40 @@ export function registerSiteActions(actions) {
     name: "verify_receipt",
     description: "Verify a trust receipt hash independently. Returns valid true only if no field was tampered with.",
     effect: "read",
-    inputSchema: { type: "object", additionalProperties: false, required: ["receipt"], properties: { receipt: { type: "object", description: "Trust receipt JSON." } } },
+    inputSchema: {
+      type: "object", additionalProperties: false, required: ["receipt"],
+      properties: {
+        receipt: {
+          type: "object", description: "Trust receipt JSON (agentpay-trust-receipt/v1).",
+          additionalProperties: false,
+          required: ["type", "invoiceId", "merchantId", "amount", "currency", "nonce", "decision", "checks", "invoiceHash", "policy", "approvedAt", "settlement", "receiptHash"],
+          properties: {
+            type: { type: "string" },
+            invoiceId: { type: "string" },
+            merchantId: { type: "string" },
+            amount: { type: "number" },
+            currency: { type: "string" },
+            nonce: { type: "string" },
+            decision: { type: "string" },
+            checks: { type: "array", items: { type: "string" } },
+            invoiceHash: { type: "string" },
+            policy: {
+              type: "object", additionalProperties: false,
+              required: ["currency", "perPaymentCap", "dailyCap", "allowedMerchants"],
+              properties: {
+                currency: { type: "string" },
+                perPaymentCap: { type: "number" },
+                dailyCap: { type: "number" },
+                allowedMerchants: { type: "array", items: { type: "string" } },
+              },
+            },
+            approvedAt: { type: "string" },
+            settlement: { type: "string" },
+            receiptHash: { type: "string" },
+          },
+        },
+      },
+    },
     execute: async (args) => ({ valid: await verifyReceipt(args.receipt) }),
   });
   actions.register({
