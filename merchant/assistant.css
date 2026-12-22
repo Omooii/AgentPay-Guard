@@ -102,3 +102,32 @@ body > dialog button { margin-right: 8px; }
 .optional-llm-settings{margin-top:14px;border:1px solid var(--ns-border,#d0d7de);border-radius:10px;padding:10px 12px}
 .optional-llm-settings>summary{cursor:pointer;font-weight:700;color:var(--ns-muted,#59636e)}
 .optional-llm-settings:not([open])>summary{list-style-position:outside}
+
+/* MagneticPay dark theme: assistant header/controls must stay readable.
+   The runtime defaults assume a light page; override its palette here. */
+#assistant{color:#eef2ff}
+#assistant-heading{color:#ffffff}
+#assistant .assistant-note{color:#c7d2fe}
+#agent-app{
+  --ns-bg:#121933;
+  --ns-fg:#eef2ff;
+  --ns-primary:#0369a1;
+  --ns-accent:#22d3ee;
+  --ns-border:#3b4a7d;
+  --ns-panelbg:#192244;
+  --ns-msgbg:#1e2a52;
+  --ns-muted:#c7d2fe;
+  --ns-header-bg:#121933;
+  --ns-header-fg:#ffffff;
+  color:#eef2ff;
+}
+#agent-app .ns-header{color:#ffffff;background:#121933}
+#agent-app .ns-header strong,#agent-app .ns-header span{color:#ffffff}
+#agent-app .ns-devtoggle{color:#a5f3fc;border-color:#38bdf8;background:#192244;font-weight:700}
+#agent-app .ns-devtoggle:hover,#agent-app .ns-devtoggle:focus-visible{color:#ffffff;background:#155e75}
+#agent-app .ns-devtoggle.on{color:#ffffff;background:#0369a1;border-color:#22d3ee}
+#agent-app .ns-agents,#agent-app .ns-log,#agent-app .ns-graph{background:#192244;color:#eef2ff}
+#agent-app .ns-anode,#agent-app .ns-widget,#agent-app .ns-tbox{background:#121933;color:#eef2ff}
+#agent-app .ns-msg.bot{color:#eef2ff}
+#agent-app .ns-settings summary,#agent-app .ns-settings-body label{color:#c7d2fe}
+.optional-llm-settings>summary{color:#a5f3fc}

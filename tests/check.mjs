@@ -165,9 +165,15 @@ test("MagneticPay vault/bond: spendable, bond tiers, coach, optimize", () => {
   const hotel = issueInvoice("normal", NOW, "hotel-stay"); // 12
   assert.equal(evaluateInvoice(hotel, { ...DEFAULT_POLICY, trustBond: 0 }, [], 0, NOW).decision, "BLOCK");
   assert.match(coachExplain(hotel, evaluateInvoice(hotel, DEFAULT_POLICY, [], 0, NOW), DEFAULT_POLICY), /Safe to approve/);
-  const { recommended, reason } = optimizeLimits(DEFAULT_POLICY, [{ amount: 12 }], [{ decision: "BLOCK" }]);
+  const { recommended, effectiveAutoApproveCap, reason } = optimizeLimits(DEFAULT_POLICY, [{ amount: 12 }], [{ decision: "BLOCK" }]);
   assert.deepEqual(recommended, { perPaymentCap: 12, dailyCap: 35, vaultLocked: 40, trustBond: 50, autoApproveCap: 5 });
+  assert.equal(effectiveAutoApproveCap, 12);
+  assert.equal(effectivePerPaymentCap(recommended), effectiveAutoApproveCap);
+  assert.match(reason, /per-payment hard cap to 12, so the effective auto-approve cap is 12/);
+  assert.ok(!/raise it to 15/.test(reason));
   assert.match(reason, /agent cannot raise/);
+  const noHistory = optimizeLimits(DEFAULT_POLICY, [], []);
+  assert.equal(noHistory.recommended.perPaymentCap, noHistory.effectiveAutoApproveCap);
   assert.ok(validatePolicy({ ...DEFAULT_POLICY, vaultLocked: 100, trustBond: 50 }).length);
 });
 
@@ -213,4 +219,28 @@ test("easy reach: first-screen one-tap Hotel demo, big thumb targets", () => {
   assert.match(css, /\.demo-btn\{[^}]*min-height:68px/);
   assert.match(css, /\.chip-btn\{min-height:52px/);
   assert.match(css, /\.bottom-nav \.tab-btn\{min-height:52px/);
+});
+
+test("judge polish: contrast, legacy labels, FAIL-open PASS accordion", () => {
+  const html = readFileSync(root + "index.html", "utf8");
+  const script = readFileSync(root + "script.js", "utf8");
+  const css = readFileSync(root + "styles.css", "utf8");
+  assert.match(html, /id="decision-checks-failed"/);
+  assert.match(html, /<details id="decision-checks-passed" class="passed-checks">/);
+  assert.match(html, /Wholesale Market legacy cross-origin endpoint/);
+  assert.match(script, /failedChecks\.map\(renderCheck\)/);
+  assert.match(script, /passedChecks\.map\(renderCheck\)/);
+  assert.match(script, /Show \$\{passedChecks\.length\} passed check/);
+  assert.match(script, /allowlistDisplay\(this\.policy\.allowedMerchants\)/);
+  assert.match(script, /stable pre-rebrand network and assistant IDs/);
+  assert.ok(!script.includes("`${net.name} / ${net.front_man}`"));
+  assert.match(css, /\.passed-checks>summary\{[^}]*color:#6ee7b7/);
+  for (const base of ["", "merchant/"]) {
+    const acss = readFileSync(root + base + "assistant.css", "utf8");
+    assert.match(acss, /--ns-header-fg:#ffffff/);
+    assert.match(acss, /#agent-app \.ns-devtoggle\{color:#a5f3fc/);
+    assert.match(acss, /#assistant-heading\{color:#ffffff\}/);
+  }
+  const merchantHtml = readFileSync(root + "merchant/index.html", "utf8");
+  assert.match(merchantHtml, /network definition \(legacy endpoint\)/);
 });

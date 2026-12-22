@@ -360,3 +360,9 @@ button{min-height:48px;touch-action:manipulation}
   .bottom-nav{left:8px;right:8px;transform:none;justify-content:space-between}
   .bottom-nav .tab-btn{flex:1;min-width:0;padding:12px 4px}
 }
+
+/* Guard checks: failures open, passes folded to balance the panels */
+.passed-checks{margin-top:10px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:rgba(16,185,129,.06)}
+.passed-checks>summary{cursor:pointer;color:#6ee7b7;font-weight:700;min-height:32px}
+.passed-checks .checks-list{margin-top:10px}
+#decision-checks-failed{margin-top:10px}

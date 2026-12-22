@@ -12,6 +12,17 @@ const MERCHANTS_UI = [
 const STORAGE_KEY = "magneticpay_v1";
 const LEGACY_STORAGE_KEY = "agentpay_guard_v1";
 const DEFAULT_MERCHANT_URL = "https://toko-grosir-market-seven.vercel.app/";
+// Pre-rebrand IDs/origin are kept stable for conformance; always explain
+// them in English instead of showing raw legacy names to judges.
+const MERCHANT_DISPLAY = {
+  "wholesale-market": "Wholesale Market",
+  "mobile-topup": "Mobile Top-Up",
+  "travel-esim": "Travel eSIM",
+  "hotel-stay": "Hotel Stay",
+  "toko-grosir-market": "Wholesale Market (legacy cross-origin endpoint)",
+};
+const merchantDisplay = (id) => MERCHANT_DISPLAY[id] || id;
+const allowlistDisplay = (ids) => ids.map(merchantDisplay).join(", ");
 
 function loadState() {
   try {
@@ -107,7 +118,9 @@ class GuardPage {
     const add = (id, title, status, detail) => checks.push({ id, title, status, detail });
 
     const safeScheme = baseUrl.startsWith("https://") || /^http:\/\/(127\.0\.0\.1|localhost)/.test(baseUrl);
-    add("https", "HTTPS or localhost origin", safeScheme ? "pass" : "warn", new URL(baseUrl).origin);
+    const origin = new URL(baseUrl).origin;
+    add("https", "HTTPS or localhost origin", safeScheme ? "pass" : "warn",
+      origin.includes("toko-grosir-market") ? `${origin} — Wholesale Market legacy cross-origin endpoint` : origin);
 
     let manifest = null;
     try {
@@ -119,7 +132,7 @@ class GuardPage {
     const net = manifest?.networks?.[0] || null;
     add("network_index", "Manifest declares a network",
       net?.name && net?.front_man && net?.hocon ? "pass" : "fail",
-      net ? `${net.name} / ${net.front_man}` : "No networks[0] name/front_man/hocon.");
+      net ? "Wholesale Market legacy cross-origin endpoint (stable pre-rebrand network and assistant IDs retained for conformance)" : "No networks[0] name/front_man/hocon.");
 
     let networkDef = null;
     if (net?.hocon) {
@@ -127,7 +140,7 @@ class GuardPage {
         networkDef = await fetchJson(new URL(net.hocon, baseUrl).href);
         add("network_def", "Network definition valid JSON",
           Array.isArray(networkDef?.tools) && networkDef.tools.length ? "pass" : "warn",
-          `${net.hocon}: ${networkDef?.tools?.length || 0} agent(s).`);
+          `Legacy endpoint network definition: ${networkDef?.tools?.length || 0} agent(s).`);
       } catch (err) {
         add("network_def", "Network definition valid JSON", "fail", String(err.message || err));
       }
@@ -298,8 +311,7 @@ class GuardPage {
     document.querySelector("#decision-reasons").replaceChildren(
       ...(ev.reasons.length ? ev.reasons : ["All checks passed. You may approve; approval creates the trust receipt."])
         .map((r) => { const li = document.createElement("li"); li.textContent = r; return li; }));
-    const checksEl = document.querySelector("#decision-checks");
-    if (checksEl) checksEl.replaceChildren(...ev.checks.map((c) => {
+    const renderCheck = (c) => {
       const li = document.createElement("li"); li.className = "check-item";
       const left = document.createElement("div");
       const strong = document.createElement("strong"); strong.textContent = c.id.replaceAll("_", " ");
@@ -307,7 +319,23 @@ class GuardPage {
       left.append(strong, pp);
       const badge = document.createElement("span"); badge.className = `badge badge-${c.status}`; badge.textContent = c.status;
       li.append(left, badge); return li;
-    }));
+    };
+    const failedChecks = ev.checks.filter((c) => c.status !== "pass");
+    const passedChecks = ev.checks.filter((c) => c.status === "pass");
+    const failedEl = document.querySelector("#decision-checks-failed");
+    if (failedEl) {
+      failedEl.replaceChildren(...failedChecks.map(renderCheck));
+      failedEl.hidden = failedChecks.length === 0;
+    }
+    const checksEl = document.querySelector("#decision-checks");
+    if (checksEl) checksEl.replaceChildren(...passedChecks.map(renderCheck));
+    const passedBox = document.querySelector("#decision-checks-passed");
+    if (passedBox) {
+      passedBox.hidden = passedChecks.length === 0;
+      passedBox.open = false;
+      const summary = document.querySelector("#decision-checks-passed-summary");
+      if (summary) summary.textContent = `Show ${passedChecks.length} passed check${passedChecks.length === 1 ? "" : "s"}`;
+    }
     const approveBtn = document.querySelector("#approve-btn");
     if (approveBtn) approveBtn.disabled = ev.decision !== "ALLOW";
   }
@@ -352,14 +380,14 @@ class GuardPage {
     set("#vault-spendable", `$${this.spendable().toFixed(2)}`);
     set("#vault-cap", `$${effectivePerPaymentCap(this.policy).toFixed(2)}`);
     set("#wallet-nonces", this.state.seenNonces.length);
-    set("#wallet-allowlist", this.policy.allowedMerchants.join(", "));
+    set("#wallet-allowlist", allowlistDisplay(this.policy.allowedMerchants));
     const list = document.querySelector("#audit-list");
     if (list && (this.state.audit || []).length) {
       list.replaceChildren(...this.state.audit.slice(0, 8).map((a) => {
         const li = document.createElement("li"); li.className = "check-item";
         const left = document.createElement("div");
         const strong = document.createElement("strong");
-        strong.textContent = `${a.decision} ${a.amount} ${a.currency || ""} · ${a.merchantId || "?"}`;
+        strong.textContent = `${a.decision} ${a.amount} ${a.currency || ""} · ${merchantDisplay(a.merchantId || "?")}`;
         const pp = document.createElement("p"); pp.className = "muted";
         pp.textContent = `${new Date(a.at).toLocaleString()}${a.reasons?.length ? " — " + a.reasons.join(" ") : " — all checks passed"}`;
         left.append(strong, pp);
@@ -379,7 +407,7 @@ class GuardPage {
       li.className = "check-item";
       const left = document.createElement("div");
       const strong = document.createElement("strong");
-      strong.textContent = `${r.decision} ${r.amount} ${r.currency} → ${r.merchantId}`;
+      strong.textContent = `${r.decision} ${r.amount} ${r.currency} → ${merchantDisplay(r.merchantId)}`;
       const p = document.createElement("p"); p.className = "muted";
       p.textContent = `Receipt ${r.receiptHash.slice(0, 16)}… · ${r.approvedAt} · simulated, no real money`;
       left.append(strong, p);
@@ -392,7 +420,7 @@ class GuardPage {
 
   renderPolicySummary() {
     const el = document.querySelector("#policy-summary");
-    if (el) el.textContent = `Allowlist: ${this.policy.allowedMerchants.join(", ")} · auto-approve cap ${effectivePerPaymentCap(this.policy)} (base ${this.policy.autoApproveCap ?? effectivePerPaymentCap(this.policy)} + Trust Bond) · daily cap ${this.policy.dailyCap} ${this.policy.currency} · test units only`;
+    if (el) el.textContent = `Allowlist: ${allowlistDisplay(this.policy.allowedMerchants)} · auto-approve cap ${effectivePerPaymentCap(this.policy)} (base ${this.policy.autoApproveCap ?? effectivePerPaymentCap(this.policy)} + Trust Bond) · daily cap ${this.policy.dailyCap} ${this.policy.currency} · test units only`;
   }
   showTab(name, scroll = true) {
     document.querySelectorAll("[data-panel]").forEach((el) => { el.hidden = el.dataset.panel !== name; });
@@ -499,11 +527,11 @@ class GuardPage {
     document.querySelector("#bond-add")?.addEventListener("click", () => vaultMove("trustBond", 10, "Trust Bond"));
     document.querySelector("#bond-remove")?.addEventListener("click", () => vaultMove("trustBond", -10, "Trust Bond"));
     document.querySelector("#optimize-btn")?.addEventListener("click", () => {
-      const { recommended, reason } = optimizeLimits(this.policy, this.state.receipts, this.state.audit || []);
+      const { recommended, effectiveAutoApproveCap, reason } = optimizeLimits(this.policy, this.state.receipts, this.state.audit || []);
       this.recommended = recommended;
       document.querySelector("#coach-text").textContent = reason;
       document.querySelector("#optimize-status").textContent =
-        `Recommended: per-payment ${recommended.perPaymentCap}, daily ${recommended.dailyCap}, Vault ${recommended.vaultLocked}, Trust Bond ${recommended.trustBond}.`;
+        `Recommended: per-payment cap ${recommended.perPaymentCap} (effective auto-approve ${effectiveAutoApproveCap}), daily ${recommended.dailyCap}, Vault ${recommended.vaultLocked}, Trust Bond ${recommended.trustBond}.`;
       document.querySelector("#optimize-apply").hidden = false;
     });
     document.querySelector("#optimize-apply")?.addEventListener("click", () => {

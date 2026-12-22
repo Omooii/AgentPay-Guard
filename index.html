@@ -91,6 +91,7 @@
         <label>Merchant site URL
           <input id="merchant-url" type="url" autocomplete="url">
         </label>
+        <p class="muted">Default is the Wholesale Market legacy cross-origin endpoint (pre-rebrand URL kept stable for conformance); it serves all four English-labelled merchants.</p>
         <div class="preset-row" aria-label="Invoice scenarios">
           <button type="button" class="chip-btn" data-variant="normal">Honest</button>
           <button type="button" class="chip-btn" data-variant="tampered">Tampered</button>
@@ -115,7 +116,11 @@
               <p id="decision-verdict" class="verdict">—</p>
               <p id="coach-line" class="coach-line"></p>
               <ul id="decision-reasons"></ul>
-              <ul id="decision-checks" class="checks-list" aria-label="Invoice checks"></ul>
+              <ul id="decision-checks-failed" class="checks-list" aria-label="Failed invoice checks"></ul>
+              <details id="decision-checks-passed" class="passed-checks">
+                <summary id="decision-checks-passed-summary">Show passed checks</summary>
+                <ul id="decision-checks" class="checks-list" aria-label="Passed invoice checks"></ul>
+              </details>
               <button type="button" id="approve-btn" disabled>Approve and create signed receipt</button>
             </div>
             <p id="decision-placeholder" class="muted">The ALLOW / BLOCK decision, AI Coach explanation, every check, and the signed receipt appear here in seconds.</p>

@@ -184,8 +184,13 @@ export function optimizeLimits(policy = DEFAULT_POLICY, receipts = [], audit = [
     perPaymentCap: Math.min(15, Math.max(5, Math.ceil(typical))),
     dailyCap: 35, vaultLocked: 40, trustBond: 50, autoApproveCap: 5,
   };
+  // The Trust Bond tier alone would allow 15, but the recommended hard
+  // per-payment cap is the binding limit, so the effective auto-approve
+  // cap must be reported as that same number everywhere.
+  const effectiveAutoApproveCap = effectivePerPaymentCap(recommended);
   return {
     recommended,
-    reason: `Largest approved payment so far: ${amounts.length ? typical : "none yet"}; blocked attempts logged: ${blocked}. Keep base auto-approve at 5, let a 50 Trust Bond raise it to 15, lock 40 in the Allowance Vault, and cap the agent at 35 per day. Only you can apply this — the agent cannot raise its own limits.`,
+    effectiveAutoApproveCap,
+    reason: `Largest approved payment so far: ${amounts.length ? typical : "none yet"}; blocked attempts logged: ${blocked}. Keep base auto-approve at 5 and a 50 Trust Bond (tier ceiling 15), but set the per-payment hard cap to ${recommended.perPaymentCap}, so the effective auto-approve cap is ${effectiveAutoApproveCap}. Lock 40 in the Allowance Vault and cap the agent at 35 per day. Only you can apply this — the agent cannot raise its own limits.`,
   };
 }
